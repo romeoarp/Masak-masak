@@ -112,13 +112,14 @@ label{display:grid;gap:4px;font-size:15px}
 #play{position:fixed;inset:0;background:var(--deep);touch-action:none;overscroll-behavior:none;overflow:hidden}
 #cv,#hud{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hud{pointer-events:none}
-#joy{position:absolute;left:0;bottom:0;width:150px;height:200px;touch-action:none}
-#ring{position:absolute;left:6px;bottom:42px;width:116px;height:116px;border-radius:50%;background:#14253088;border:4px solid #ffffff66}
-#knob{position:absolute;left:37px;bottom:73px;width:54px;height:54px;border-radius:50%;background:var(--cloth);box-shadow:0 4px 0 #b9b29b}
+#joy{position:absolute;left:0;bottom:0;width:44%;height:74%;touch-action:none}
+#stick{position:absolute;left:104px;top:calc(100% - 118px);width:0;height:0;opacity:.55}#stick.on{opacity:.65}
+#ring{position:absolute;left:-66px;top:-66px;width:132px;height:132px;border-radius:50%;background:#14253055;border:4px solid #ffffffb0}
+#knob{position:absolute;left:-32px;top:-32px;width:64px;height:64px;border-radius:50%;background:var(--cloth);box-shadow:0 4px 0 #b9b29b}
 #btn button{position:absolute;border-radius:50%;padding:0;touch-action:none}
-#ba{width:88px;height:88px;right:8px;bottom:44px;font-size:20px}
-#bw{width:70px;height:70px;right:54px;bottom:134px;font-size:16px}#bw.off{opacity:.55;filter:saturate(.4)}
-#bd{width:46px;height:46px;right:4px;bottom:140px;font-size:14px;background:var(--sun);color:var(--ink);box-shadow:0 4px 0 #b98a00}
+#ba{width:88px;height:88px;right:22px;bottom:56px;font-size:20px}
+#bw{width:70px;height:70px;right:70px;bottom:148px;font-size:16px}#bw.off{opacity:.55;filter:saturate(.4)}
+#bd{width:46px;height:46px;right:16px;bottom:156px;font-size:14px;background:var(--sun);color:var(--ink);box-shadow:0 4px 0 #b98a00}
 #quit,#hint,#mute{position:absolute;bottom:0;min-height:40px;font-size:14px;padding:6px 8px;background:none;box-shadow:none;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000}
 #quit{left:0}#hint{left:50px}#mute{right:4px}#hint[aria-pressed=false]{opacity:.5;text-decoration:line-through}
 #over{position:absolute;inset:0;background:#043c43d9;display:grid;place-items:center;overflow:auto;padding:12px;touch-action:auto}
@@ -132,7 +133,7 @@ label{display:grid;gap:4px;font-size:15px}
 </style>
 <section id="play" hidden>
   <canvas id="cv" aria-label="Game kitchen"></canvas><canvas id="hud" aria-hidden="true"></canvas>
-  <div id="joy"><div id="ring"></div><div id="knob"></div></div>
+  <div id="joy"><div id="stick"><div id="ring"></div><div id="knob"></div></div></div>
   <div id="btn"><button id="ba">Grab</button><button id="bw" class="b">Chop</button><button id="bd">Dash</button></div>
   <button id="quit">Quit</button><button id="hint"></button><button id="mute">Suara: nyala</button>
   <div id="over" hidden><div class="card"><h2 id="ot" style="font-size:32px"></h2><div id="stars"></div><p id="os"></p><div><button id="next">Next level</button><button id="again" class="b">Play again</button><button id="lvls" class="w">Levels</button></div><p id="ow"></p></div></div>
@@ -602,9 +603,13 @@ addEventListener('keydown',e=>{if($('play').hidden||/INPUT/.test(e.target.tagNam
 addEventListener('keyup',e=>key[e.key.toLowerCase()]=0);addEventListener('blur',()=>{for(const k in key)key[k]=0;jend()});
 const joy=$('joy');
 const ROT=matchMedia('(orientation:portrait) and (pointer:coarse)');
-function jmove(e){const b=$('ring').getBoundingClientRect();let x=(e.clientX-b.left-b.width/2)/42,y=(e.clientY-b.top-b.height/2)/42;if(ROT.matches)[x,y]=[y,-x];const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}jv=l<.22?[0,0]:[x,y];$('knob').style.transform=`translate(${x*42}px,${y*42}px)`}
-function jend(){jid=null;jv=[0,0];$('knob').style.transform=''}
-joy.onpointerdown=e=>{if(jid!==null)return;jid=e.pointerId;try{joy.setPointerCapture(jid)}catch(_){}jmove(e)};
+/* floating stick: it appears under the thumb anywhere on the left side, and follows when the thumb slides further */
+const JR=48;let jb=[0,0];
+const jloc=e=>{const b=joy.getBoundingClientRect();return ROT.matches?[e.clientY-b.top,b.right-e.clientX]:[e.clientX-b.left,e.clientY-b.top]};
+function jmove(e){const[a,b]=jloc(e);let x=a-jb[0],y=b-jb[1];const l=Math.hypot(x,y);if(l>JR){const k=1-JR/l;jb[0]+=x*k;jb[1]+=y*k;x*=JR/l;y*=JR/l}
+  const n=Math.min(l,JR)/JR,g=n<.16?0:Math.min(1,n/.75)/(n||1)/JR;jv=[x*g,y*g];$('stick').style.left=jb[0]+'px';$('stick').style.top=jb[1]+'px';$('knob').style.transform=`translate(${x}px,${y}px)`}
+function jend(){jid=null;jv=[0,0];$('knob').style.transform=$('stick').style.left=$('stick').style.top='';$('stick').classList.remove('on')}
+joy.onpointerdown=e=>{if(jid!==null)return;jid=e.pointerId;e.preventDefault();try{joy.setPointerCapture(jid)}catch(_){}jb=jloc(e);$('stick').classList.add('on');jmove(e)};
 joy.onpointermove=e=>{if(e.pointerId===jid)jmove(e)};joy.onpointerup=joy.onpointercancel=e=>{if(e.pointerId===jid)jend()};
 $('ba').onpointerdown=e=>{e.preventDefault();doTake()};$('bw').onpointerdown=e=>{e.preventDefault();doWork()};
 $('bd').onpointerdown=e=>{e.preventDefault();doDash()};$('play').addEventListener('contextmenu',e=>e.preventDefault());$('play').addEventListener('touchmove',e=>{if($('over').hidden)e.preventDefault()},{passive:false});
