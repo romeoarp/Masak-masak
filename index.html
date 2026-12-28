@@ -148,7 +148,7 @@ label{display:grid;gap:4px;font-size:15px}
    Jalur 1: WebRTC langsung antar-HP (PeerJS). Jalur 2, cadangan otomatis: relai MQTT publik lewat WebSocket.
    Setiap pesan berisi keadaan utuh dan nomor urut, jadi pesan ganda, hilang, atau terlambat tidak merusak permainan. */
 const Net=(()=>{
-  const CFG=window.WK_NET||{},VER='warung-kebut-7-',BROKERS=CFG.brokers||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
+  const CFG=window.WK_NET||{},VER='warung-kebut-8-',BROKERS=CFG.brokers||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
   /* klien MQTT 3.1.1 kecil, QoS 0 */
   function mqtt(url,sub,onMsg,onUp){
     let ws=null,up=false,dead=false,buf=new Uint8Array(0),wait=1500,ping=0,tm=0;
@@ -169,7 +169,7 @@ const Net=(()=>{
       close(){dead=true;up=false;clearInterval(ping);clearTimeout(tm);setTimeout(()=>{try{ws&&ws.close()}catch(e){}},300)}}}
 
   function join(code,isHost){return new Promise((res,rej)=>{
-    const id=rid(),hid=VER+code.toLowerCase(),T='warungkebut/7/'+code.toLowerCase(),now=()=>performance.now();
+    const id=rid(),hid=VER+code.toLowerCase(),T='warungkebut/8/'+code.toLowerCase(),now=()=>performance.now();
     let seq=1,mine={peer:id,presence:{},sameTab:true},others={},closed=false,ready=false,peer=null,conn=null,hostRx=0,rtcRx=0,via=-1,dirty=new Set([id]),tick=0,lastBeat=0,retry=0,t0=now();
     const links=new Map(); /* host: id tamu -> {conn,rtc,mq:[t,t]} */
     const ok=()=>{if(!ready){ready=true;clearTimeout(lim);res(room)}},fail=c=>{if(ready||closed)return;stop();rej(new Error(c))};
@@ -270,11 +270,15 @@ function comp(it){if(it==null||it>=90)return 0;const g=it>>2;return (it&3)===DON
 const fits=(w,m)=>LV[w.lv].rec.some(r=>(r&m)===m);
 /* satu tekanan tombol ambil/taruh; dipakai host dan prediksi tamu. true = ada yang terjadi */
 const flat=c=>'#GMNZ'.includes(c);
-function act(w,p,k,host){return k<GN?take(w,p,k,host):lob(w,p,k,host)}
+function act(w,p,k,host){if(k>=100)return lob(w,p,k,host);if(take(w,p,k,host))return true;
+  /* the belt may have moved the food on before the message arrived */
+  const b=host&&w.hd[p]==null&&(LV[w.lv].belt||[]).find(b=>b.includes(k));if(b)for(const j of[1,2,-1]){const n=b[b.indexOf(k)+j];if(n!=null&&take(w,p,n,host))return true}return false}
 /* lempar bahan: kode 100+kotak lantai. Barang di lantai disimpan di w.st seperti barang di meja */
-function canLob(w,h,k){if(h==null||h>=80)return false;const i=k-100;return i>=0&&i<GN&&!solid(w,ix(i),iy(i))&&(w.st[i]?.[0]??null)===null}
+function canLob(w,h,k){if(h==null||k<200&&h>=80)return false;const i=k%100;return i>=0&&i<GN&&!solid(w,ix(i),iy(i))&&(w.st[i]?.[0]??null)===null}
 function lob(w,p,k,host){const h=w.hd[p];if(w.ph!=='play'||w.cd>0||!canLob(w,h,k))return false;
-  w.hd[p]=null;const s=st(w,k-100);s[0]=h;s[1]=0;if(host)ev(w,'t',k,[h,p]);return true}
+  w.hd[p]=null;const s=st(w,k%100);s[0]=h;s[1]=0;if(host)ev(w,'t',100+k%100,[h,p,k>=200?1:0]);return true}
+/* would the red button do anything here? tried on a copy */
+function usable(w,p,i){const s=w.st[i];return take({...w,st:{...w.st,[i]:s?[...s]:[null,0,0]},hd:[...w.hd],or:[...w.or]},p,i,false)||w.hd[p]>100&&tile(w.lv,i)==='O'}
 function take(w,p,i,host){
   if(w.ph!=='play'||w.cd>0||!(i>=0&&i<GN))return false;
   const c=tile(w.lv,i),h=w.hd[p];
@@ -377,7 +381,7 @@ function guide(w,p,px,py,busy){
     if(comp(h)){if(give(comp(h)))return pass();const i=near((c,s)=>s[0]>=100&&!((s[0]-100)>>g&1)&&fits(w,(s[0]-100)|1<<g));if(i>=0)return['Put the '+n+' on the plate',i];return near(c=>c==='P')<0?put('Put it on a counter'):['Put the '+n+' on a counter',desk()]}
     const t=h in COOK?'S':'B',i=free(t);if(i>=0)return['Put the '+n+' on '+PLACE[t],i];
     return near(c=>c===t)<0?put('Put it on a counter'):[(t==='S'?'Stoves':'Boards')+' are full. Use a counter',desk()]}
-  let i=ground();if(i>=0){const v=w.st[i][0];return['Pick up the '+(v<80?ING[v>>2].toLowerCase():'plate')+' from the floor',i]}
+  let i=ground();if(i>=0){const v=w.st[i][0];return['Pick up the '+(v<80?ING[v>>2].toLowerCase():v===91?'extinguisher':'plate')+' from the floor',i]}
   i=near((c,s)=>s[0]!=null&&s[0]<80&&(s[0]&3)===3);if(i>=0)return['Take the burnt food to the bin',i];
   i=near((c,s)=>s[0]>100&&w.or.some(o=>o[1]===s[0]-100));if(i>=0&&near(c=>c==='O')>=0)return['Order ready. Grab the plate',i];
   {const half=near((c,s,i)=>s[0]>100&&(s[0]-100&m)===s[0]-100&&s[0]-100!==m&&(near((c2,t,j)=>j!==i&&t[0]>100&&!(t[0]-100&s[0]-100)&&(t[0]-100&m)===t[0]-100)>=0||away&&!(away&s[0]-100)&&mid()>=0&&!out.includes(i)&&!nb(i).some(([x,y])=>!solid(w,x,y)&&D[y*GW+x]===99)));if(half>=0)return['Grab this plate to combine it',half]}
@@ -485,7 +489,7 @@ const newCode=()=>{const A='BCDFGHJKLMNPRSTVWXYZ';let c='';for(let i=0;i<4;i++)c
 const idle='One player opens a kitchen, friends join with the code or an invite link.';
 /* on GitHub Pages players connect phone to phone; inside claude.ai the page uses claude.ai's own room */
 const INC=!!window.claude?.use;
-async function link(c,isHost){if(!INC)return Net.join(c,isHost);const l=await window.claude.use('room');if(!l)throw new Error('claude');return l.join('kitchen7-'+c.toLowerCase())}
+async function link(c,isHost){if(!INC)return Net.join(c,isHost);const l=await window.claude.use('room');if(!l)throw new Error('claude');return l.join('kitchen8-'+c.toLowerCase())}
 async function enter(c,isHost){
   const tok=++joinToken;say(isHost?'Opening your kitchen…':'Looking for kitchen '+c+'… this can take 20 seconds.');$('host').disabled=$('join').disabled=true;
   let r=null,why='';for(let i=0;i<3&&!r;i++){try{r=await link(c,isHost)}catch(e){why=e.message;if(why==='taken')c=newCode();else break}}
@@ -625,13 +629,21 @@ joy.onpointerdown=e=>{if(jid!==null)return;jid=e.pointerId;e.preventDefault();tr
 joy.onpointermove=e=>{if(e.pointerId===jid)jmove(e)};joy.onpointerup=joy.onpointercancel=e=>{if(e.pointerId===jid)jend()};
 $('ba').onpointerdown=e=>{e.preventDefault();doTake()};$('bw').onpointerdown=e=>{e.preventDefault();doWork()};
 $('bd').onpointerdown=e=>{e.preventDefault();doDash()};$('play').addEventListener('contextmenu',e=>e.preventDefault());$('play').addEventListener('touchmove',e=>{if($('over').hidden)e.preventDefault()},{passive:false});
-function doTake(){if(!W||W.ph!=='play'||tgt<0||W.cd>0)return;P.w=-1;const h=W.hd[me],ch=tile(W.lv,tgt),i=tgt,ok=take(W,me,tgt,mode!=='guest');
+function doTake(){if(!W||W.ph!=='play'||W.cd>0)return;P.w=-1;pick();const h=W.hd[me],i=tgt,ch=i<0?'.':tile(W.lv,i);if(i<0&&h==null)return;const ok=i>=0&&take(W,me,i,mode!=='guest');
+  if(!ok&&h!=null&&ch!=='O'){if(ch==='S'&&!W.fr[i]){if(h<80&&!(h&3)&&CHOP[h>>2]&&!(h in COOK))return toast('Chop it on a board first');if(h in COOK)return toast('This stove is busy')}
+    /* nowhere to put it: drop it on the floor */
+    for(let d=.9;d>=0;d-=.15){const x=Math.floor(P.x+P.dx*d),y=Math.floor(P.y+P.dy*d),k=200+y*GW+x;if(x>=0&&y>=0&&x<GW&&y<GH&&canLob(W,h,k)){lob(W,me,k,mode!=='guest');if(mode==='guest')q.push([++seq,k]);SFX.put();return}}return}
   if(mode==='guest'&&(ok||ch==='O'))q.push([++seq,i]);
   if(ok){const n=W.hd[me];(ch==='X'?SFX.trash:ch==='S'&&h!=null&&h<80?SFX.pan:(h>=90||n>=90)&&ch!=='O'?SFX.plate:h==null?SFX.take:SFX.put)();if(ch==='S'&&h!=null&&h<80)puffs(8,ix(i)+.5,.9,iy(i)+.5,{c:'#fff',up:1.2,v:.5,s:.07,gr:.15})}}
 function doWork(){if(!W||W.ph!=='play'||W.cd>0)return;const h=W.hd[me];
   if(workable(W,tgt,h)){P.w=tgt;return}
+  if(h>=80&&h!==91)return toast('Plates cannot be thrown. Press red to put it down');
   if(h!=null&&h<80){if(aim<0)return toast('No free floor that way');const k=aim;if(lob(W,me,k,mode!=='guest')&&mode==='guest')q.push([++seq,k])}}
 function doDash(){if(W&&W.ph==='play'&&W.cd<=0&&P.cool<=0){P.dash=.17;P.cool=.75;SFX.dash()}}
+/* what the red button acts on: things that work here come first, then whatever is in front */
+function pick(){tgt=-1;let bs=9;const cx=Math.floor(P.x),cy=Math.floor(P.y),h=W.hd[me];
+  for(let j=cy-1;j<=cy+1;j++)for(let i=cx-1;i<=cx+1;i++){if(i<0||j<0||i>=GW||j>=GH)continue;const k=j*GW+i,sol=solid(W,i,j);if(!sol&&(h!=null||(W.st[k]?.[0]??null)===null))continue;
+    const ax=i+.5-P.x,ay=j+.5-P.y,d=Math.hypot(ax,ay);if(d>(sol?1.25:1.35))continue;let s=!sol&&d<.5?-.8:d-.8*(ax*P.dx+ay*P.dy)/d-(sol?0:.3);if(!usable(W,me,k)&&!workable(W,k,h))s+=.9;if(s<bs){bs=s;tgt=k}}}
 /* lemparan mendarat di lantai sekitar 3 kotak di depan; boleh melewati meja */
 function findAim(){const h=W.hd[me];if(h==null||h>=80)return -1;
   const at=d=>{const x=Math.floor(P.x+P.dx*d),y=Math.floor(P.y+P.dy*d);if(x<0||y<0||x>=GW||y>=GH)return -1;const k=100+y*GW+x;return canLob(W,h,k)?k:-1};
@@ -648,11 +660,7 @@ function move(dt){
     const free=(a,b)=>{for(const i of[-r,r])for(const j of[-r,r])if(solid(W,Math.floor(a+i),Math.floor(b+j)))return false;return true};
     if(!free(P.x,P.y)){let bd=99,bx=P.x,by=P.y;for(let i=0;i<GN;i++)if(!solid(W,ix(i),iy(i))){const X=(ix(i))+.5,Y=(iy(i))+.5,d=Math.hypot(X-P.x,Y-P.y);if(d<bd){bd=d;bx=X;by=Y}}P.x=bx;P.y=by}
     if(free(P.x+mx,P.y))P.x+=mx;else P.vx*=-.15;if(free(P.x,P.y+my))P.y+=my;else P.vy*=-.15}
-  tgt=-1;let bs=9;const cx=Math.floor(P.x),cy=Math.floor(P.y);
-  for(let j=cy-1;j<=cy+1;j++)for(let i=cx-1;i<=cx+1;i++){if(i<0||j<0||i>=GW||j>=GH||!solid(W,i,j))continue;
-    const ax=i+.5-P.x,ay=j+.5-P.y,d=Math.hypot(ax,ay);if(d>1.250)continue;const s=d-.8*(ax*P.dx+ay*P.dy)/d;if(s<bs){bs=s;tgt=j*GW+i}}
-  if(W.hd[me]==null)for(let j=cy-1;j<=cy+1;j++)for(let i=cx-1;i<=cx+1;i++){const k=j*GW+i;if(i<0||j<0||i>=GW||j>=GH||solid(W,i,j)||(W.st[k]?.[0]??null)===null)continue;
-    const ax=i+.5-P.x,ay=j+.5-P.y,d=Math.hypot(ax,ay);if(d>1.150)continue;const s=d<.45?-.8:d-.8*(ax*P.dx+ay*P.dy)/d-.15;if(s<bs){bs=s;tgt=k}}
+  pick();
   if(P.w>=0&&(P.w!==tgt||!workable(W,P.w,W.hd[me])))P.w=-1;aim=findAim()}
 
 /* ---------- main loop ---------- */
@@ -816,7 +824,7 @@ function draw3(t,dt){
     if(s&&s[0]!=null&&!flying(i)){const busy=slots.some((q,j)=>!q.off&&(j===me?P.w:R[j]?.w)===i),k=s[0]&3;let X=x,y=sol?topOf(ch)+lift*(ch==='M'||ch==='N'?1:0):.02;
       if(ch==='S'&&s[0]>>2===0)y=.82;if(ch==='Z'){const b=beltS[i],pr=i-bd;if(!b||b.v!==s[0]){const from=beltS[pr];beltS[i]={v:s[0],t:from&&from.v===s[0]&&bl.includes(pr)&&(!W.st[pr]||W.st[pr][0]!==s[0])?t:-9}}X-=bd*Math.max(0,1-(t-beltS[i].t)/.35)}
       const o=use('i'+i,geoOf(s[0]),X,y,z,sol?(ch==='S'?1:1.3):1.2,sol?0:.4);if(busy&&ch==='B')o.scale.y*=.86+Math.abs(Math.sin(t*19))*.14;
-      if(!sol)use('sh'+i,g3('ringw',()=>[p3(tor(.34,.022),'#ffffff',0,.02,0,{rx:1.57})]),x,0,z,1+Math.sin(t*5)*.05,0,glow);
+      if(!sol)use('sh'+i,g3('ringw',()=>[p3(tor(.34,.022),'#ffffff',0,.02,0,{rx:1.57})]),x,0,z,i===tgt?1.2:1+Math.sin(t*5)*.05,0,glow);if(!sol&&i===tgt)use('tg'+i,g3('ringy',()=>[p3(tor(.34,.04),'#ffc928',0,.03,0,{rx:1.57})]),x,0,z,1,0,glow);
       if(ch==='S'&&!W.fr[i]){if(k<3){if(s[0]>>2)fry+=k===2?.7:1;else boil++;if(rate(dt,k===2?5:9))puffs(1,x,1,z,{c:'#ffffff',up:.9,v:.12,s:.06,gr:.12,l:.9})}else if(rate(dt,16))puffs(1,x,.9,z,{c:['#3b3433','#57504e'],up:1.2,v:.2,s:.09,gr:.16,l:1.1})
         if(k<2&&s[0]>>2&&rate(dt,7))puffs(1,x,.82,z,{c:'#ffd36b',up:1.6,v:.7,g:5,s:.018,l:.35})}}
     else if(ch==='Z')delete beltS[i];
@@ -856,7 +864,7 @@ function draw3(t,dt){
 const lbl=(s,x,y,f,bg,col='#fff',pad=8)=>{c.font=`800 ${f}px Nunito,sans-serif`;c.textAlign='center';c.textBaseline='middle';const w=c.measureText(s).width+pad;if(bg)rr(x-w/2,y-f*.68,w,f*1.36,f*.4,bg);c.fillStyle=col;c.fillText(s,x,y+f*.05)};
 function gauge(x,y,w,v,f){rr(x-w/2-2,y-2,w+4,11,5,'#142530');rr(x-w/2,y,Math.max(5,w*Math.min(1,v)),7,3.500,f)}
 function draw(t,dt,stale){
-  if(!R3)return;draw3(t,dt);c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,VW,VH);
+  if(!R3)return;fx=fx.filter(f=>(f.a-=dt)>0);draw3(t,dt);c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,VW,VH);
   const a=proj(5.5,.6,3.5)[0],u=proj(6.5,.6,3.5)[0]-a,on=tips||W.tut;
   for(let i=0;i<GN;i++){const ch=tile(W.lv,i);if(ch==='.'&&!W.st[i])continue;const s=W.st[i]||[null,0,0],x=ix(i)+.5,z=iy(i)+.5;
     const name=on&&{R:'Rice',A:'Chicken',K:'Cabbage',C:'Chili',T:'Egg',B:'Board',S:'Stove',P:'Plates',D:'Dirty',W:'Sink',O:'Serve',X:'Bin'}[ch];
@@ -926,7 +934,7 @@ $('jars').innerHTML=[118,168,552,602].map((x,i)=>`<rect x="${x-18}" y="262" widt
 $('cooks').innerHTML=[[280,'#d7263d'],[440,'#1f55b5']].map(([x,k])=>`<g transform="translate(${x} 262)"><path d="M-46 60q-4-46 46-46t46 46z" fill="${k}"/><path d="M-22 60V24h44v36z" fill="#fffdf6"/><circle r="33" fill="#c98658"/><circle cx="-2" cy="-1" r="31" fill="#f2bd90"/><ellipse cx="-11" cy="2" rx="4" ry="5.500" fill="#2b1c17"/><ellipse cx="11" cy="2" rx="4" ry="5.500" fill="#2b1c17"/><ellipse cx="-19" cy="12" rx="6" ry="4" fill="#ee9079"/><ellipse cx="19" cy="12" rx="6" ry="4" fill="#ee9079"/><path d="M-8 12q8 10 16 0z" fill="#8a4030"/><path d="M-34-6q0-31 34-31t34 31q-34-14-68 0z" fill="${k}"/><path d="M-34-6q34-14 68 0v6q-34-14-68 0z" fill="#fffdf6"/></g>`).join('');
 $('steps').innerHTML=['Rice: straight onto the stove','Chicken: chop it, then fry it on the stove','Cabbage: chop it','Chili: chop it into sauce','Egg: straight onto the stove'].map((s,i)=>`<div class="row"><canvas width="132" height="132" data-i="${i*4}"></canvas><canvas width="132" height="132" data-i="${i*4+DONE[i]}"></canvas><span>${s}</span></div>`).join('');
 {const main=c;document.querySelectorAll('#steps canvas').forEach(e=>{c=e.getContext('2d');c.scale(3,3);item(+e.dataset.i,22,22,40)});c=main}
-window.__wk={get room(){return room},note,BPM,get mus(){return[mS,mN,ac?.state]},get W(){return W},get P(){return P},get mode(){return mode},newWorld,take,act,lob,step,st,find,guide,workable,solid,tile,ix,iy,GW,get G(){return Gd},get tgt(){return tgt}};
+window.__wk={get room(){return room},note,BPM,get mus(){return[mS,mN,ac?.state]},get W(){return W},get P(){return P},get mode(){return mode},newWorld,take,act,lob,step,st,find,guide,workable,solid,tile,ix,iy,GW,move,setW(x){W=x},get aim(){return aim},get fx(){return fx},get G(){return Gd},get tgt(){return tgt}};
 }
 </script>
 </body>
