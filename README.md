@@ -10,7 +10,7 @@ A 3D co-op cooking game for 1–4 players, each on their own phone. It runs in t
 3. The friend opens the link, types a name and presses **Join**.
 4. Player one picks a level and presses **Start cooking**, and must keep the page open while playing.
 
-There are ten levels. One star unlocks the next one. Progress is saved on each phone.
+There are ten levels, from easy to expert. One star unlocks the next one. Progress is saved on each phone.
 
 ## GitHub Pages
 Settings → Pages → Source: **Deploy from a branch** → **main**, **/(root)** → Save.

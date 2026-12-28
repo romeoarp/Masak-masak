@@ -81,6 +81,7 @@ label{display:grid;gap:4px;font-size:15px}
 #lv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 #lv button{display:grid;justify-items:center;align-content:center;gap:3px;background:var(--blue);color:#fff;box-shadow:0 4px 0 #123777;padding:6px 2px;min-height:62px;font-size:24px}
 #lv button svg{width:15px;height:15px}#lv button i{display:flex;height:15px}
+#lv .easy{background:#23854f;box-shadow:0 4px 0 #14562f}#lv .medium{background:var(--blue)}#lv .hard{background:#c2510f;box-shadow:0 4px 0 #7d3206}#lv .expert{background:#a81a30;box-shadow:0 4px 0 #6b0d1c}
 #lv button[aria-pressed=true]{background:var(--sun);color:var(--ink);box-shadow:0 4px 0 #b98a00}
 #lv button:disabled{opacity:1}#lv button.lock{background:#cfc8b2;color:#7d765f;box-shadow:none}
 #ln{font-size:22px}
@@ -147,7 +148,7 @@ label{display:grid;gap:4px;font-size:15px}
    Jalur 1: WebRTC langsung antar-HP (PeerJS). Jalur 2, cadangan otomatis: relai MQTT publik lewat WebSocket.
    Setiap pesan berisi keadaan utuh dan nomor urut, jadi pesan ganda, hilang, atau terlambat tidak merusak permainan. */
 const Net=(()=>{
-  const CFG=window.WK_NET||{},VER='warung-kebut-5-',BROKERS=CFG.brokers||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
+  const CFG=window.WK_NET||{},VER='warung-kebut-6-',BROKERS=CFG.brokers||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
   /* klien MQTT 3.1.1 kecil, QoS 0 */
   function mqtt(url,sub,onMsg,onUp){
     let ws=null,up=false,dead=false,buf=new Uint8Array(0),wait=1500,ping=0,tm=0;
@@ -168,7 +169,7 @@ const Net=(()=>{
       close(){dead=true;up=false;clearInterval(ping);clearTimeout(tm);setTimeout(()=>{try{ws&&ws.close()}catch(e){}},300)}}}
 
   function join(code,isHost){return new Promise((res,rej)=>{
-    const id=rid(),hid=VER+code.toLowerCase(),T='warungkebut/5/'+code.toLowerCase(),now=()=>performance.now();
+    const id=rid(),hid=VER+code.toLowerCase(),T='warungkebut/6/'+code.toLowerCase(),now=()=>performance.now();
     let seq=1,mine={peer:id,presence:{},sameTab:true},others={},closed=false,ready=false,peer=null,conn=null,hostRx=0,rtcRx=0,via=-1,dirty=new Set([id]),tick=0,lastBeat=0,retry=0,t0=now();
     const links=new Map(); /* host: id tamu -> {conn,rtc,mq:[t,t]} */
     const ok=()=>{if(!ready){ready=true;clearTimeout(lim);res(room)}},fail=c=>{if(ready||closed)return;stop();rej(new Error(c))};
@@ -237,19 +238,21 @@ const ING=['Rice','Chicken','Cabbage','Chili','Egg'], DONE=[2,2,1,1,2], CHOP=[0,
 const CRATE={R:0,A:1,K:2,C:3,T:4};
 const DISH={3:'Chicken rice',12:'Spicy greens',11:'Spicy chicken',17:'Egg rice',25:'Spicy egg rice',15:'Full plate',31:'Royal plate'};
 const GW=12,GH=7,GN=84,ix=i=>i%GW,iy=i=>i/GW|0;
-/* ext: where the extinguisher starts. burn: seconds until cooked food burns. rush: order pace. goal: [solo, duo] score worth three stars */
+/* ordered from easy to hard. ext: where the extinguisher starts. burn: seconds until cooked food burns. rush: time between orders. pat: customer patience.
+   cap: most orders at once. s1: share of the goal needed for the first star. goal: [solo, duo] score worth three stars */
 const LV=[
- {n:'Morning Stall',tip:'Chop, cook, plate and serve',th:'day',t:150,rec:[3,12,11],ext:35,goal:[150,230],m:['##RA#SS#KC##','B..........P','B..........#','#...####...O','#...####...O','B..........X','############']},
- {n:'Split Kitchen',tip:'Pass food over the middle counter, or throw it',th:'beach',t:180,rec:[17,3,25,15],ext:35,goal:[140,270],m:['#RAT##SS####','K....#.....P','C....#.....#','#....G.....O','B....#.....O','B....#.....W','##X###D##X##']},
- {n:'Night Market',tip:'Plates come back dirty. Keep washing!',th:'night',t:180,rec:[12,25,11,15,31],ext:47,goal:[150,210],m:['#KC##SS##TA#','P..........B','P.###..###.B','O..........#','O.###..###.R','W..........D','##X######X##']},
- {n:'Rocking Boat',tip:'The wall slides every 18 seconds',th:'sea',move:1,t:200,rec:[3,12,17,11,25],ext:8,goal:[110,190],m:['#RA##S#S#KC#','T....N.....P','B....N.....P','B....#.....O','#....M.....O','W....M.....D','##X######X##']},
- {n:'Ice Cellar',tip:'Careful, the floor is slippery!',th:'ice',ice:1,t:180,rec:[3,12,17,11,25],ext:3,goal:[170,260],m:['#RA##SS##KC#','T..........P','B..........P','B...#..#...O','B..........O','W..........D','###X####X###']},
- {n:'Ring Road',tip:'The stoves are in the middle. Mind the traffic',th:'park',t:180,rec:[15,11,25,12,31],ext:47,goal:[160,230],m:['#R#A##T##K##','B..........C','B.##SSSS##.#','#..........#','P.##OO##PP.#','W..........D','####X##X####']},
- {n:'Hot Wok',tip:'These stoves run hot. Food burns fast!',th:'lava',burn:7,t:180,rec:[3,17,11,25,15],ext:23,goal:[130,210],m:['##R##SSS##A#','T..........#','B..######..K','B..........C','P..##..##..O','P..........O','#W##D##X##X#']},
- {n:'Conveyor Hall',tip:'Put food on the belt to send it across',th:'plant',belt:[39,40,41,42,43,44],t:190,rec:[17,3,11,15],ext:10,goal:[120,230],m:['#RAT##KBSS##','C....#.....P','B....#.....P','B..ZZZZZZ..O','B....G.....O','#....#.....W','##X####D##X#']},
- {n:'Frozen Voyage',tip:'Slippery floor and sliding walls',th:'ice',ice:1,move:1,t:200,rec:[3,12,17,11,15,25],ext:5,goal:[80,180],m:['#RAT##S#S#C#','K...M..N...P','B...M..N...P','B...#..#...O','B...N..M...O','W...N..M...D','##X######X##']},
- {n:'Grand Feast',tip:'Everything at once. Good luck, chefs!',th:'night',move:1,belt:[27,28,29,30,31,32],rush:.8,t:210,rec:[31,15,11,25,17,12],ext:36,goal:[200,250],m:['#RAT#SS#KC##','B..........B','B..ZZZZZZ..B','#..........O','P..MM..NN..O','P..........D','#W##X##X####']}];
-const SPAWN=[[[2.5,2.5],[9.5,2.5],[2.5,5.5],[9.5,5.5]],[[2.5,3.5],[8.5,3.5],[3.5,4.5],[9.5,4.5]],[[5.5,3.5],[6.5,3.5],[3.5,3.5],[8.5,3.5]],[[2.5,3.5],[8.5,3.5],[3.5,4.5],[9.5,4.5]],[[2.5,2.5],[9.5,2.5],[2.5,4.5],[9.5,4.5]],[[3.5,3.5],[8.5,3.5],[3.5,1.5],[8.5,1.5]],[[2.5,3.5],[9.5,3.5],[4.5,3.5],[7.5,3.5]],[[2.5,2.5],[8.5,2.5],[2.5,4.5],[8.5,4.5]],[[2.5,3.5],[9.5,3.5],[1.5,2.5],[10.5,2.5]],[[2.5,3.5],[9.5,3.5],[5.5,3.5],[7.5,3.5]]];
+ {n:'Morning Stall',tip:'Chop, cook, plate and serve',th:'day',t:150,rec:[12,3],burn:22,rush:1.5,pat:1.6,cap:2,s1:0.2,ext:35,goal:[140,210],m:['##RA#SS#KC##','B..........P','B..........#','#...####...O','#...####...O','B..........X','############']},
+ {n:'Night Market',tip:'Plates come back dirty now. Keep washing',th:'night',t:180,rec:[12,3,17],burn:18,rush:1.35,pat:1.45,cap:3,s1:0.22,ext:47,goal:[160,220],m:['#KC##SS##TA#','P..........B','P.###..###.B','O..........#','O.###..###.R','W..........D','##X######X##']},
+ {n:'Ice Cellar',tip:'Careful, the floor is slippery!',th:'ice',ice:1,t:180,rec:[3,12,17,11],burn:16,rush:1.25,pat:1.35,cap:3,s1:0.25,ext:3,goal:[140,230],m:['#RA##SS##KC#','T..........P','B..........P','B...#..#...O','B..........O','W..........D','###X####X###']},
+ {n:'Split Kitchen',tip:'Pass food over the middle counter, or throw it',th:'beach',t:180,rec:[17,3,11],burn:14,rush:1.15,pat:1.25,cap:4,s1:0.28,ext:35,goal:[120,250],m:['#RAT##SS####','K....#.....P','C....#.....#','#....G.....O','B....#.....O','B....#.....W','##X###D##X##']},
+ {n:'Rocking Boat',tip:'The wall slides every 18 seconds',th:'sea',move:1,t:200,rec:[3,12,17,11],burn:13,rush:1.1,pat:1.2,cap:4,s1:0.3,ext:8,goal:[90,180],m:['#RA##S#S#KC#','T....N.....P','B....N.....P','B....#.....O','#....M.....O','W....M.....D','##X######X##']},
+ {n:'Conveyor Hall',tip:'Put food on the belt to send it across',th:'plant',belt:[39,40,41,42,43,44],t:190,rec:[17,3,11,15],burn:12,rush:1,pat:1.1,cap:4,s1:0.32,ext:10,goal:[100,230],m:['#RAT##KBSS##','C....#.....P','B....#.....P','B..ZZZZZZ..O','B....G.....O','#....#.....W','##X####D##X#']},
+ {n:'Ring Road',tip:'The stoves are in the middle. Mind the traffic',th:'park',t:180,rec:[11,25,15,12],burn:11,rush:1,pat:1.05,cap:4,s1:0.35,ext:47,goal:[170,250],m:['#R#A##T##K##','B..........C','B.##SSSS##.#','#..........#','P.##OO##PP.#','W..........D','####X##X####']},
+ {n:'Hot Wok',tip:'These stoves run hot. Food burns fast!',th:'lava',t:180,rec:[3,17,11,25,15],burn:7,rush:0.95,pat:1,cap:4,s1:0.37,ext:23,goal:[120,220],m:['##R##SSS##A#','T..........#','B..######..K','B..........C','P..##..##..O','P..........O','#W##D##X##X#']},
+ {n:'Frozen Voyage',tip:'Slippery floor and sliding walls',th:'ice',ice:1,move:1,t:200,rec:[11,15,25,17],burn:10,rush:0.9,pat:0.95,cap:4,s1:0.4,ext:5,goal:[80,150],m:['#RAT##S#S#C#','K...M..N...P','B...M..N...P','B...#..#...O','B...N..M...O','W...N..M...D','##X######X##']},
+ {n:'Grand Feast',tip:'Everything at once. Good luck, chefs!',th:'night',move:1,belt:[27,28,29,30,31,32],t:210,rec:[31,15,11,25],burn:9,rush:0.8,pat:0.9,cap:4,s1:0.45,ext:36,goal:[200,270],m:['#RAT#SS#KC##','B..........B','B..ZZZZZZ..B','#..........O','P..MM..NN..O','P..........D','#W##X##X####']}];
+const SPAWN=[[[2.5,2.5],[9.5,2.5],[2.5,5.5],[9.5,5.5]],[[5.5,3.5],[6.5,3.5],[3.5,3.5],[8.5,3.5]],[[2.5,2.5],[9.5,2.5],[2.5,4.5],[9.5,4.5]],[[2.5,3.5],[8.5,3.5],[3.5,4.5],[9.5,4.5]],[[2.5,3.5],[8.5,3.5],[3.5,4.5],[9.5,4.5]],[[2.5,2.5],[8.5,2.5],[2.5,4.5],[8.5,4.5]],[[3.5,3.5],[8.5,3.5],[3.5,1.5],[8.5,1.5]],[[2.5,3.5],[9.5,3.5],[4.5,3.5],[7.5,3.5]],[[2.5,3.5],[9.5,3.5],[1.5,2.5],[10.5,2.5]],[[2.5,3.5],[9.5,3.5],[5.5,3.5],[7.5,3.5]]];
+const RANK=i=>i<3?'Easy':i<6?'Medium':i<8?'Hard':'Expert',OLDLV=[0,2,4,1,3,7,5,6,8,9];
 const tile=(l,i)=>LV[l].m[iy(i)][ix(i)], bits=m=>m.toString(2).replace(/0/g,'').length;
 const solid=(w,x,y)=>{if(x<0||y<0||x>=GW||y>=GH)return true;const c=LV[w.lv].m[y][x];return c==='G'?!w.gap:c==='M'?!w.fz:c==='N'?!!w.fz:c!=='.'};
 const st=(w,i)=>w.st[i]||(w.st[i]=[null,0,0]);
@@ -325,11 +328,11 @@ function step(w,dt,works,host){
   w.or=w.or.filter(o=>{if(o[2]>0)return true;w.ms++;w.cb=0;w.sc=Math.max(0,w.sc-10);ev(w,'m',0,-10);return false});
   w.rt=w.rt.map(x=>x-dt).filter(x=>{if(x>0)return true;const d=find(w,'D');st(w,d<0?find(w,'P'):d)[2]++;return false});
   w.ot-=dt;
-  const max=w.n<2?3:4;
-  if(w.or.length<max&&(w.ot<=0||!w.or.length)){const r=LV[w.lv].rec,m=w.oid?r[Math.random()*r.length|0]:r[0],T=w.n<2?115:90;
+  const max=Math.min(LV[w.lv].cap,w.n<2?3:4);
+  if(w.or.length<max&&(w.ot<=0||!w.or.length)){const r=LV[w.lv].rec,m=w.oid?r[Math.random()*r.length|0]:r[0],T=Math.round((w.n<2?115:90)*LV[w.lv].pat);
     w.or.push([++w.oid,m,T,T]);w.ot=(w.n<2?24:w.n===2?15:11)*(LV[w.lv].rush||1)}
   if(w.t<=0){w.ph='end';ev(w,'e',0)}}
-const goals=w=>{const g=LV[w.lv].goal,t=w.n<2?g[0]:g[1]*(w.n>2?1.25:1);return[.3,.6,1].map(k=>Math.round(t*k/10)*10)};
+const goals=w=>{const g=LV[w.lv].goal,t=w.n<2?g[0]:g[1]*(w.n>2?1.25:1);const f=LV[w.lv].s1;return[f,(f+1)/2,1].map(k=>Math.round(t*k/10)*10)};
 const starsOf=w=>goals(w).filter(g=>w.sc>=g).length;
 const r2=v=>Math.round(v*100)/100;
 function pack(w){const s={};for(const i in w.st){const a=w.st[i];if(a[0]!=null||a[1]||a[2])s[i]=[a[0],r2(a[1]),a[2]]}
@@ -473,7 +476,7 @@ const newCode=()=>{const A='BCDFGHJKLMNPRSTVWXYZ';let c='';for(let i=0;i<4;i++)c
 const idle='One player opens a kitchen, friends join with the code or an invite link.';
 /* on GitHub Pages players connect phone to phone; inside claude.ai the page uses claude.ai's own room */
 const INC=!!window.claude?.use;
-async function link(c,isHost){if(!INC)return Net.join(c,isHost);const l=await window.claude.use('room');if(!l)throw new Error('claude');return l.join('kitchen5-'+c.toLowerCase())}
+async function link(c,isHost){if(!INC)return Net.join(c,isHost);const l=await window.claude.use('room');if(!l)throw new Error('claude');return l.join('kitchen6-'+c.toLowerCase())}
 async function enter(c,isHost){
   const tok=++joinToken;say(isHost?'Opening your kitchen…':'Looking for kitchen '+c+'… this can take 20 seconds.');$('host').disabled=$('join').disabled=true;
   let r=null,why='';for(let i=0;i<3&&!r;i++){try{r=await link(c,isHost)}catch(e){why=e.message;if(why==='taken')c=newCode();else break}}
@@ -535,16 +538,16 @@ function readPos(i,d){const a=d.p;if(!Array.isArray(a))return;const o=R[i]||(R[i
   o.tx=num(a[0],0,GW,4);o.ty=num(a[1],0,GH,4);o.dx=num(a[2],-1,1,0);o.dy=num(a[3],-1,1,1);o.mv=a[4]?1:0;o.w=Number.isInteger(d.w)&&d.w<GN?d.w:-1}
 
 /* ---------- screens ---------- */
-const best=()=>{try{return JSON.parse(store('wk-best'))||[]}catch(e){return []}};
-const open=i=>i===0||(best()[i-1]||0)>0;
+const best=()=>{try{const n=JSON.parse(store('wk-best2'));if(n)return n;const o=JSON.parse(store('wk-best'))||[];return OLDLV.map(i=>o[i]||0)}catch(e){return []}};
+const open=i=>i===0||(best()[i-1]||0)>0||(best()[i]||0)>0;
 const star=(on,w='')=>`<svg viewBox="0 0 48 48" aria-hidden="true"${w}><path d="M24 3l6.4 13.4 14.6 2-10.700 10.300 2.600 14.600L24 36.300 11.100 43.300l2.600-14.600L3 18.400l14.600-2z" fill="${on?'#ffc928':'#ddd5bd'}" stroke="${on?'#c98a00':'#c3baa0'}" stroke-width="2.500" stroke-linejoin="round"/></svg>`;
 function drawLobby(){
   if($('lobby').hidden)return;const g=mode==='guest',b=best();
   $('lc').hidden=mode==='solo';$('inv').hidden=INC;$('lcode').textContent=code;$('lt').textContent=mode==='solo'?'Choose a level':mode==='host'?'Your kitchen':(names[0]?names[0][1]+"'s kitchen":'Kitchen');
   $('pl').parentNode.hidden=mode==='solo';$('pl').textContent='';
   for(let i=0;i<4;i++){const l=document.createElement('li');l.textContent=names[i]?names[i][1]:'Empty';if(names[i])l.style.background=COL[i];else l.className='e';$('pl').append(l)}
-  $('lv').innerHTML=LV.map((L,i)=>`<button id="lv${i}" aria-label="Level ${i+1}, ${L.n}${open(i)||g?'':', locked'}" aria-pressed="${i===lvSel}" ${g||!open(i)?'disabled':''} class="${open(i)||i===lvSel?'':'lock'}">${i+1}<i>${open(i)?[0,1,2].map(k=>star(k<(b[i]||0))).join(''):'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11V8a6 6 0 0112 0v3" fill="none" stroke="#7d765f" stroke-width="3"/><rect x="4" y="11" width="16" height="11" rx="2" fill="#7d765f"/></svg>'}</i></button>`).join('');
-  LV.forEach((L,i)=>$('lv'+i).onclick=()=>{lvSel=i;drawLobby()});$('ln').textContent=`Level ${lvSel+1}: ${LV[lvSel].n}`;$('lp').textContent=LV[lvSel].tip;
+  $('lv').innerHTML=LV.map((L,i)=>`<button id="lv${i}" aria-label="Level ${i+1}, ${L.n}${open(i)||g?'':', locked'}" aria-pressed="${i===lvSel}" ${g||!open(i)?'disabled':''} class="${RANK(i).toLowerCase()} ${open(i)||i===lvSel?'':'lock'}">${i+1}<i>${open(i)?[0,1,2].map(k=>star(k<(b[i]||0))).join(''):'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11V8a6 6 0 0112 0v3" fill="none" stroke="#7d765f" stroke-width="3"/><rect x="4" y="11" width="16" height="11" rx="2" fill="#7d765f"/></svg>'}</i></button>`).join('');
+  LV.forEach((L,i)=>$('lv'+i).onclick=()=>{lvSel=i;drawLobby()});$('ln').textContent=`Level ${lvSel+1}: ${LV[lvSel].n} (${RANK(lvSel)})`;$('lp').textContent=LV[lvSel].tip;
   $('start').hidden=g;
   $('lw').textContent=g?'Waiting for the host to start.':mode==='host'&&names.length<2?'No friends here yet. You can wait, or start on your own.':''}
 const nextUp=()=>{for(let i=LV.length-1;i>0;i--)if(open(i))return i;return 0};
@@ -587,7 +590,7 @@ let cbT=0,oidSeen=0,cdSeen=9,fxId=0;
 function finish(){const T=!!W.tut,g=mode==='guest';$('stars').hidden=T;$('over').hidden=false;$('ow').textContent=g?'Waiting for the host.':'';
   $('again').hidden=$('next').hidden=$('lvls').hidden=g;$('again').textContent=T?'Repeat':'Play again';
   if(T){$('ot').textContent='You got it!';$('os').textContent='Two orders served. Now try level 1, or invite a friend.';$('next').hidden=true;SFX.win();return}
-  const n=starsOf(W),b=best(),last=W.lv===LV.length-1;if(n>(b[W.lv]||0)){b[W.lv]=n;store('wk-best',JSON.stringify(Array.from({length:LV.length},(_,i)=>b[i]||0)))}
+  const n=starsOf(W),b=best(),last=W.lv===LV.length-1;if(n>(b[W.lv]||0)){b[W.lv]=n;store('wk-best2',JSON.stringify(Array.from({length:LV.length},(_,i)=>b[i]||0)))}
   $('next').hidden=g||last||!open(W.lv+1);
   $('ot').textContent=n?(last?'You beat the final level!':`Level ${W.lv+1} complete!`):'Kitchen closed';$('stars').innerHTML=[0,1,2].map(i=>star(i<n)).join('');
   for(let i=0;i<n;i++)setTimeout(SFX.star,250+i*450);setTimeout(n?SFX.win:SFX.lose,n?250+n*450:200);
