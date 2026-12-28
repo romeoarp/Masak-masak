@@ -101,7 +101,7 @@ label{display:grid;gap:4px;font-size:15px}
   <div class="panel">
     <div class="card" id="steps"></div>
     <div class="card"><p>1. Miringkan HP. Pesanan ada di kiri atas.</p><p>2. Ambil bahan dari kotak, olah seperti gambar di atas.</p><p>3. Ambil piring, dekati masakan yang jadi, tekan Ambil/Taruh untuk mengisinya.</p><p>4. Antar piring ke loket merah. Antar pesanan berbingkai kuning dulu supaya bonusnya naik sampai 4 kali.</p></div>
-    <div class="card"><p><b>Merah:</b> ambil dan taruh.</p><p><b>Biru:</b> potong, cuci, semprot api, atau lempar bahan ke teman dan meja kosong.</p><p><b>Kuning:</b> lari cepat.</p><p>Makanan gosong yang dibiarkan akan terbakar. Ambil tabung pemadam, dekati api, tekan Semprot.</p><p>Di komputer: WASD atau panah, Spasi ambil, F potong atau lempar, Shift lari.</p></div>
+    <div class="card"><p><b>Merah:</b> ambil dan taruh.</p><p><b>Biru:</b> potong, cuci, semprot api, atau lempar bahan. Lemparan jatuh di lantai, lalu bisa dipungut dengan tombol merah.</p><p><b>Kuning:</b> lari cepat.</p><p>Makanan gosong yang dibiarkan akan terbakar. Ambil tabung pemadam, dekati api, tekan Semprot.</p><p>Di komputer: WASD atau panah, Spasi ambil, F potong atau lempar, Shift lari.</p></div>
     <button id="hx">Mengerti</button>
   </div>
 </section>
@@ -151,7 +151,7 @@ label{display:grid;gap:4px;font-size:15px}
    Jalur 1: WebRTC langsung antar-HP (PeerJS). Jalur 2, cadangan otomatis: relai MQTT publik lewat WebSocket.
    Setiap pesan berisi keadaan utuh dan nomor urut, jadi pesan ganda, hilang, atau terlambat tidak merusak permainan. */
 const Net=(()=>{
-  const CFG=window.WK_NET||{},VER='warung-kebut-3-',BROKERS=CFG.brokers||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
+  const CFG=window.WK_NET||{},VER='warung-kebut-4-',BROKERS=CFG.brokers||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
   /* klien MQTT 3.1.1 kecil, QoS 0 */
   function mqtt(url,sub,onMsg,onUp){
     let ws=null,up=false,dead=false,buf=new Uint8Array(0),wait=1500,ping=0,tm=0;
@@ -172,7 +172,7 @@ const Net=(()=>{
       close(){dead=true;up=false;clearInterval(ping);clearTimeout(tm);setTimeout(()=>{try{ws&&ws.close()}catch(e){}},300)}}}
 
   function join(code,isHost){return new Promise((res,rej)=>{
-    const id=rid(),hid=VER+code.toLowerCase(),T='warungkebut/3/'+code.toLowerCase(),now=()=>performance.now();
+    const id=rid(),hid=VER+code.toLowerCase(),T='warungkebut/4/'+code.toLowerCase(),now=()=>performance.now();
     let seq=1,mine={peer:id,presence:{},sameTab:true},others={},closed=false,ready=false,peer=null,conn=null,hostRx=0,rtcRx=0,via=-1,dirty=new Set([id]),tick=0,lastBeat=0,retry=0,t0=now();
     const links=new Map(); /* host: id tamu -> {conn,rtc,mq:[t,t]} */
     const ok=()=>{if(!ready){ready=true;clearTimeout(lim);res(room)}},fail=c=>{if(ready||closed)return;stop();rej(new Error(c))};
@@ -264,18 +264,15 @@ const fits=(w,m)=>LV[w.lv].rec.some(r=>(r&m)===m);
 /* satu tekanan tombol ambil/taruh; dipakai host dan prediksi tamu. true = ada yang terjadi */
 const flat=c=>'#GMN'.includes(c);
 function act(w,p,k,host){return k<GN?take(w,p,k,host):lob(w,p,k,host)}
-/* lempar bahan: 100+meja atau 200+pemain */
-function canLob(w,h,k){if(h==null||h>=80)return false;
-  if(k>=200)return k-200<w.n&&w.hd[k-200]==null;
-  const i=k-100;if(!(i>=0&&i<GN)||w.fr[i]||!solid(w,ix(i),iy(i)))return false;const c=tile(w.lv,i);
-  return (w.st[i]?.[0]??null)===null&&(flat(c)||c==='B'||c==='S'&&h in COOK)}
+/* lempar bahan: kode 100+kotak lantai. Barang di lantai disimpan di w.st seperti barang di meja */
+function canLob(w,h,k){if(h==null||h>=80)return false;const i=k-100;return i>=0&&i<GN&&!solid(w,ix(i),iy(i))&&(w.st[i]?.[0]??null)===null}
 function lob(w,p,k,host){const h=w.hd[p];if(w.ph!=='play'||w.cd>0||!canLob(w,h,k))return false;
-  w.hd[p]=null;if(k>=200)w.hd[k-200]=h;else{const s=st(w,k-100);s[0]=h;s[1]=0}
-  if(host)ev(w,'t',k,[h,p]);return true}
+  w.hd[p]=null;const s=st(w,k-100);s[0]=h;s[1]=0;if(host)ev(w,'t',k,[h,p]);return true}
 function take(w,p,i,host){
   if(w.ph!=='play'||w.cd>0||!(i>=0&&i<GN))return false;
   const c=tile(w.lv,i),h=w.hd[p];
-  if(!solid(w,ix(i),iy(i))||w.fr[i])return false;
+  if(!solid(w,ix(i),iy(i))){const f=w.st[i];if(h!=null||!f||f[0]==null)return false;w.hd[p]=f[0];delete w.st[i];return true}
+  if(w.fr[i])return false;
   const s=st(w,i);
   if(h==null){
     if(c in CRATE){w.hd[p]=CRATE[c]*4;return true}
@@ -320,7 +317,7 @@ function step(w,dt,works,host){
   for(const i in w.fr){const f=w.fr[i];f[1]-=dt;if(f[1]<=0){f[1]=9;if(Object.keys(w.fr).length<6){const n=[-1,1,-GW,GW].map(d=>+i+d).filter(j=>j>=0&&j<GN&&Math.abs((ix(j))-(ix(i)))<2&&solid(w,ix(j),iy(j))&&'#SBG'.includes(tile(w.lv,j))&&!w.fr[j]);
     if(n.length){const j=n[Math.random()*n.length|0];w.fr[j]=[1,9];const q=st(w,j);if(q[0]!=null&&q[0]<80)q[0]=(q[0]>>2)*4+3;ev(w,'f',j)}}}}
   if(w.lv===3&&w.fzt<=0){w.fzt=18;const A=[],B=[];for(let i=0;i<GN;i++){if(tile(3,i)==='M')A.push(i);if(tile(3,i)==='N')B.push(i)}
-    const[a,b]=w.fz?[B,A]:[A,B];w.fz=1-w.fz;a.forEach((x,k)=>{if(w.st[x]){w.st[b[k]]=w.st[x];delete w.st[x]}});ev(w,'g',0)}
+    const[a,b]=w.fz?[B,A]:[A,B];w.fz=1-w.fz;a.forEach((x,k)=>{const u=w.st[x],v=w.st[b[k]];delete w.st[x];delete w.st[b[k]];if(u)w.st[b[k]]=u;if(v)w.st[x]=v});ev(w,'g',0)}
   w.or=w.or.filter(o=>{if(o[2]>0)return true;w.ms++;w.cb=0;w.sc=Math.max(0,w.sc-10);ev(w,'m',0,-10);return false});
   w.rt=w.rt.map(x=>x-dt).filter(x=>{if(x>0)return true;const d=find(w,'D');st(w,d<0?find(w,'P'):d)[2]++;return false});
   w.ot-=dt;
@@ -343,6 +340,7 @@ function guide(w,p,px,py,busy){
   const reach=i=>Math.min(99,...nb(i).filter(([x,y])=>!solid(w,x,y)).map(([x,y])=>D[y*GW+x]));
   const near=f=>{let b=-1,bd=99;for(let i=0;i<GN;i++){if(!solid(w,ix(i),iy(i))||w.fr[i])continue;const d=reach(i);if(d<bd&&f(tile(w.lv,i),w.st[i]||[null,0,0],i)){b=i;bd=d}}return b};
   const mid=()=>near((c,s,i)=>flat(c)&&s[0]==null&&nb(i).some(([x,y])=>!solid(w,x,y)&&D[y*GW+x]===99));
+  const ground=()=>{let b=-1,bd=99;for(let i=0;i<GN;i++){const v=w.st[i]?.[0];if(v==null||solid(w,ix(i),iy(i))||D[i]>=bd)continue;if(v>=80||w.or.some(o=>o[1]>>(v>>2)&1)){b=i;bd=D[i]}}return b};
   const h=w.hd[p],free=x=>near((c,s)=>c===x&&s[0]==null),desk=()=>near((c,s)=>flat(c)&&s[0]==null);
   const pass=()=>{const i=mid();return i>=0?['Oper ke teman: taruh di meja tengah',i]:null};
   const put=t=>pass()||[t,desk()];
@@ -365,7 +363,8 @@ function guide(w,p,px,py,busy){
     if(comp(h)){const i=near((c,s)=>s[0]>=100&&!((s[0]-100)>>g&1)&&fits(w,(s[0]-100)|1<<g));if(i>=0)return['Taruh '+n+' ke piring',i];return near(c=>c==='P')<0?put('Taruh di meja'):['Taruh '+n+' di meja',desk()]}
     const t=h in COOK?'S':'B',i=free(t);if(i>=0)return['Taruh '+n+' di '+PLACE[t],i];
     return near(c=>c===t)<0?put('Taruh di meja'):[(t==='S'?'Kompor':'Talenan')+' penuh. Taruh di meja',desk()]}
-  let i=near((c,s)=>s[0]!=null&&s[0]<80&&(s[0]&3)===3);if(i>=0)return['Ambil yang gosong, lalu buang',i];
+  let i=ground();if(i>=0){const v=w.st[i][0];return['Pungut '+(v<80?ING[v>>2].toLowerCase():'piring')+' di lantai',i]}
+  i=near((c,s)=>s[0]!=null&&s[0]<80&&(s[0]&3)===3);if(i>=0)return['Ambil yang gosong, lalu buang',i];
   i=near((c,s)=>s[0]>100&&w.or.some(o=>o[1]===s[0]-100));if(i>=0&&near(c=>c==='O')>=0)return['Pesanan siap. Ambil piringnya',i];
   const onPlate=w.st&&Object.values(w.st).concat(w.hd.map(x=>[x])).filter(s=>s[0]>100&&((s[0]-100)&m)===s[0]-100).map(s=>s[0]-100).sort((a,b)=>bits(b)-bits(a))[0]||0;
   const plateAt=()=>{let j=near((c,s)=>s[0]>=100&&s[0]-100===onPlate);if(j<0)j=near((c,s)=>s[0]===100);if(j<0)j=near((c,s)=>c==='P'&&s[2]>0);return j};
@@ -474,7 +473,7 @@ function sync(now){
     }
     if(W&&W.ph==='play')slots.forEach((s,i)=>{if(!i||s.off)return;const p=ps.find(p=>p.peer===s.id);
       if(!p){s.miss=s.miss||now;if(now-s.miss>5000){s.off=true;W.hd[i]=null;R[i]=null;toast(s.n+' keluar');
-        if(slots.filter(x=>!x.off).length<2&&!W.gap){W.gap=true;const g=find(W,'G');if(g>=0)delete W.st[g]}}return}
+        if(slots.filter(x=>!x.off).length<2&&!W.gap)W.gap=true}return}
       s.miss=0;if(s.off){s.off=false;toast(s.n+' kembali')}if(seen[i]===p)return;seen[i]=p;readPos(i,p.presence);
       const a=p.presence.a;if(Array.isArray(a))for(const x of a)if(Array.isArray(x)&&Number.isInteger(x[0])&&x[0]>W.ak[i]){W.ak[i]=x[0];if(Number.isInteger(x[1]))act(W,i,x[1],true)}});
     if(now-lastSend>70){lastSend=now;if(W)W.k++;
@@ -579,13 +578,13 @@ function doTake(){if(!W||W.ph!=='play'||tgt<0)return;P.w=-1;
   else if(take(W,me,tgt,true))SFX.take()}
 function doWork(){if(!W||W.ph!=='play'||W.cd>0)return;const h=W.hd[me];
   if(workable(W,tgt,h)){P.w=tgt;return}
-  if(h!=null&&h<80){if(aim<0)return toast('Hadap ke teman atau meja kosong untuk melempar');const k=aim;if(lob(W,me,k,mode!=='guest')&&mode==='guest')q.push([++seq,k])}}
+  if(h!=null&&h<80){if(aim<0)return toast('Tidak ada lantai kosong di arah ini');const k=aim;if(lob(W,me,k,mode!=='guest')&&mode==='guest')q.push([++seq,k])}}
 function doDash(){if(W&&W.ph==='play'&&W.cd<=0&&P.cool<=0){P.dash=.17;P.cool=.75}}
-/* penerima lemparan pertama searah pandangan */
+/* lemparan mendarat di lantai sekitar 3 kotak di depan; boleh melewati meja */
 function findAim(){const h=W.hd[me];if(h==null||h>=80)return -1;
-  for(let d=1.4;d<6;d+=.2){const x=P.x+P.dx*d,y=P.y+P.dy*d;
-    for(const i in R)if(R[i]&&!slots[i]?.off&&Math.hypot(R[i].x-x,R[i].y-y)<.6&&canLob(W,h,200+ +i))return 200+ +i;
-    if(x<0||y<0||x>=GW||y>=GH)return -1;const j=Math.floor(y)*GW+Math.floor(x);if(j!==tgt&&canLob(W,h,100+j))return 100+j}
+  const at=d=>{const x=Math.floor(P.x+P.dx*d),y=Math.floor(P.y+P.dy*d);if(x<0||y<0||x>=GW||y>=GH)return -1;const k=100+y*GW+x;return canLob(W,h,k)?k:-1};
+  for(let d=3;d<5;d+=.25){const k=at(d);if(k>=0)return k}
+  for(let d=2.750;d>=0;d-=.25){const k=at(d);if(k>=0)return k}
   return -1}
 function move(dt){
   let x=jv[0]+(key.d||key.arrowright?1:0)-(key.a||key.arrowleft?1:0),y=jv[1]+(key.s||key.arrowdown?1:0)-(key.w||key.arrowup?1:0);
@@ -600,6 +599,8 @@ function move(dt){
   tgt=-1;let bs=9;const cx=Math.floor(P.x),cy=Math.floor(P.y);
   for(let j=cy-1;j<=cy+1;j++)for(let i=cx-1;i<=cx+1;i++){if(i<0||j<0||i>=GW||j>=GH||!solid(W,i,j))continue;
     const ax=i+.5-P.x,ay=j+.5-P.y,d=Math.hypot(ax,ay);if(d>1.250)continue;const s=d-.8*(ax*P.dx+ay*P.dy)/d;if(s<bs){bs=s;tgt=j*GW+i}}
+  if(W.hd[me]==null)for(let j=cy-1;j<=cy+1;j++)for(let i=cx-1;i<=cx+1;i++){const k=j*GW+i;if(i<0||j<0||i>=GW||j>=GH||solid(W,i,j)||(W.st[k]?.[0]??null)===null)continue;
+    const ax=i+.5-P.x,ay=j+.5-P.y,d=Math.hypot(ax,ay);if(d>1.150)continue;const s=d<.45?-.8:d-.8*(ax*P.dx+ay*P.dy)/d-.15;if(s<bs){bs=s;tgt=k}}
   if(P.w>=0&&(P.w!==tgt||!workable(W,P.w,W.hd[me])))P.w=-1;aim=findAim()}
 
 /* ---------- putaran utama ---------- */
@@ -612,7 +613,7 @@ function frame(now){
   const stale=mode==='guest'&&now-lastRx>2500;
   if(!stale){move(dt);step(W,dt,slots.map((s,i)=>s.off?-1:i===me?P.w:R[i]?.w??-1),mode!=='guest')}
   for(const i in R){const o=R[i];if(o&&o.tx!=null){const k=1-Math.exp(-dt*14);o.x+=(o.tx-o.x)*k;o.y+=(o.ty-o.y)*k}}
-  for(const e of W.ev)if(e[0]>evSeen){evSeen=e[0];SFX[e[1]]?.();const i=e[2];if(e[1]==='s'||e[1]==='m')fx.push({x:e[1]==='m'?6:(ix(i))+.5,y:e[1]==='m'?1:(iy(i)),t:'+'.repeat(e[3]>0)+e[3],c:e[3]>0?'#fff':'#ff9d9d',a:1.400});if(e[1]==='t'){const f=e[3],o=f&&(f[1]===me?P:R[f[1]]),k=i;if(o){const to=k>=200?(k-200===me?P:R[k-200]):{x:(ix(k-100))+.5,y:(iy(k-100))+.4};if(to)fx.push({fly:f[0],x:o.x,y:o.y,X:to.x,Y:to.y,to:k,a:.32})}}if(e[1]==='f')toast('Kebakaran! Cari pemadam');if(e[1]==='x')toast('Belum ada pesanan untuk piring ini')}
+  for(const e of W.ev)if(e[0]>evSeen){evSeen=e[0];SFX[e[1]]?.();const i=e[2];if(e[1]==='s'||e[1]==='m')fx.push({x:e[1]==='m'?6:(ix(i))+.5,y:e[1]==='m'?1:(iy(i)),t:'+'.repeat(e[3]>0)+e[3],c:e[3]>0?'#fff':'#ff9d9d',a:1.400});if(e[1]==='t'){const f=e[3],o=f&&(f[1]===me?P:R[f[1]]),k=i;if(o){const to={x:ix(k-100)+.5,y:iy(k-100)+.5};fx.push({fly:f[0],x:o.x,y:o.y,X:to.x,Y:to.y,to:k,a:.32})}}if(e[1]==='f')toast('Kebakaran! Cari pemadam');if(e[1]==='x')toast('Belum ada pesanan untuk piring ini')}
   chopT-=dt;if(P.w>=0&&chopT<=0){chopT=.17;SFX.chop()}
   if(W.ph==='end'&&$('over').hidden)finish();
   const hh=W.hd[me],wk=workable(W,tgt,hh)||(hh!=null&&hh<80?'Lempar':''),ta=W.hd[me]==null?'Ambil':'Taruh',tb=wk||'Potong';$('bw').classList.toggle('off',!wk||wk==='Lempar'&&aim<0);
@@ -722,11 +723,12 @@ function draw(t,dt,stale){
   for(let i=0;i<GN;i++){const X=x0+(ix(i))*z,Y=y0+(iy(i))*z,o=(i+(iy(i)))&1;c.fillStyle=o?'#f3e3bd':'#e2c78f';c.fillRect(X,Y,z,z);if(!o){c.save();c.translate(X+z/2,Y+z/2);c.scale(z/60,z/60);pa('M0-16l16 16L0 16-16 0z','#cfae70');pa('M0-7l7 7-7 7-7-7z','#f3e3bd');c.restore()}}
   if(W.gap&&W.lv===1)rr(x0+5*z+3,y0+3*z+3,z-6,z-6,6,'#ffc92888');
   if(W.lv===3){const soon=W.fzt<3.500&&Math.sin(t*14)>0;for(let i=0;i<GN;i++)if('MN'.includes(tile(3,i))&&!solid(W,ix(i),iy(i))){c.strokeStyle=soon?'#d7263d':'#e9a400';c.lineWidth=3;c.setLineDash([6,5]);c.strokeRect(x0+(ix(i))*z+4,y0+(iy(i))*z+4,z-8,z-8);c.setLineDash([])}}
+  for(const k in W.st){const i=+k,v=W.st[k][0];if(v==null||solid(W,ix(i),iy(i))||fx.some(f=>f.to===100+i))continue;const X=x0+(ix(i)+.5)*z,Y=y0+(iy(i)+.5)*z;el(X,Y+z*.2,z*.3,z*.13,'#6f3c1755');item(v,X,Y,z*.68);if(i===tgt){c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.arc(X,Y,z*.44,0,7);c.stroke()}}
   /* baris demi baris supaya koki bisa berdiri di belakang meja */
   const A=[];slots.forEach((s,i)=>{if(s.off)return;const o=i===me?P:R[i];if(o)A.push([o,i,s.n])});A.sort((a,b)=>a[0].y-b[0].y);
   for(let r=0;r<GH;r++){for(let i=r*GW;i<r*GW+GW;i++)if(solid(W,ix(i),r))counter(i,x0+(ix(i))*z,y0+r*z,z,t);
     for(const[o,i,n]of A)if(Math.floor(o.y)===r)cook(x0+o.x*z,y0+o.y*z,z,COL[i],o.dx,o.dy,o.mv,W.hd[i],o.w>=0,t+i,slots.length>1?n:'')}
-  if(aim>=0&&W.ph==='play'){const o=aim>=200?R[aim-200]:{x:(ix(aim-100))+.5,y:(iy(aim-100))+.3};if(o){c.strokeStyle='#35a7ff';c.lineWidth=3;c.setLineDash([5,5]);c.beginPath();c.arc(x0+o.x*z,y0+o.y*z,z*.42,0,7);c.stroke();c.setLineDash([])}}
+  if(aim>=0&&W.ph==='play'){const o={x:ix(aim-100)+.5,y:iy(aim-100)+.5};if(o){c.strokeStyle='#35a7ff';c.lineWidth=3;c.setLineDash([5,5]);c.beginPath();c.arc(x0+o.x*z,y0+o.y*z,z*.42,0,7);c.stroke();c.setLineDash([])}}
   if(hb&&W.cd<=0&&G[1]>=0&&W.ph==='play'){const X=x0+((ix(G[1]))+.5)*z,Y=y0+(iy(G[1]))*z-z*.12+Math.sin(t*7)*z*.08;c.save();c.translate(X,Y);c.scale(z/60,z/60);pa('M-8-34h16v18h12l-20 24-20-24h12z','#ffc928','#1d2b38',4);c.restore()}
   fx=fx.filter(f=>(f.a-=dt)>0);for(const f of fx){if(f.fly!=null){const k=1-f.a/.32;item(f.fly,x0+(f.x+(f.X-f.x)*k)*z,y0+(f.y+(f.Y-f.y)*k)*z-Math.sin(k*3.14)*z*.9,z*.7);continue}c.font=`${z*.7}px "Lilita One",sans-serif`;c.textAlign='center';c.globalAlpha=Math.min(1,f.a*2);c.lineWidth=6;c.strokeStyle='#075a63';c.lineJoin='round';const X=Math.min(x0+(GW-.8)*z,Math.max(x0+.8*z,x0+f.x*z)),Y=y0+f.y*z-(1.400-f.a)*z;c.strokeText(f.t,X,Y);c.fillStyle=f.c;c.fillText(f.t,X,Y);c.globalAlpha=1}
   let m='';if(stale)m='Menunggu pemilik dapur…';else if(W.cd>0)m=W.cd>.4?String(Math.min(3,Math.ceil(W.cd-.4))):'Masak!';else if((tstT-=dt)>0)m=tst;
