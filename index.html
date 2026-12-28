@@ -583,7 +583,7 @@ $('start').onclick=()=>{
 function begin(){const s=SPAWN[W.lv][me]||[4,4];P={x:s[0],y:s[1],vx:0,vy:0,dx:0,dy:1,mv:0,w:-1,dash:0,cool:0};
   slots.forEach((_,i)=>{const s=SPAWN[W.lv][i];if(i!==me&&s)R[i]={x:s[0],y:s[1],tx:s[0],ty:s[1],dx:0,dy:1,mv:0,w:-1}});
   fx=[];oidSeen=0;cdSeen=9;beltS={};$('over').hidden=true;show('play');if(!init3())return leave('This device cannot show 3D graphics (WebGL is off).');resize();loop()}
-let oidSeen=0,cdSeen=9,fxId=0;
+let cbT=0,oidSeen=0,cdSeen=9,fxId=0;
 function finish(){const T=!!W.tut,g=mode==='guest';$('stars').hidden=T;$('over').hidden=false;$('ow').textContent=g?'Waiting for the host.':'';
   $('again').hidden=$('next').hidden=$('lvls').hidden=g;$('again').textContent=T?'Repeat':'Play again';
   if(T){$('ot').textContent='You got it!';$('os').textContent='Two orders served. Now try level 1, or invite a friend.';$('next').hidden=true;SFX.win();return}
@@ -654,8 +654,8 @@ function frame(now){
   if(!stale){move(dt);step(W,dt,slots.map((s,i)=>s.off?-1:i===me?P.w:R[i]?.w??-1),mode!=='guest')}
   for(const i in R){const o=R[i];if(o&&o.tx!=null){const k=1-Math.exp(-dt*14);o.x+=(o.tx-o.x)*k;o.y+=(o.ty-o.y)*k}}
   for(const e of W.ev)if(e[0]>evSeen){evSeen=e[0];const[,k,i,v]=e,x=ix(k==='t'?i-100:i)+.5,y=iy(k==='t'?i-100:i)+.5;SFX[k]?.();
-    if(k==='s'){fx.push({x,y,t:'+'+v,c:'#fff',a:1.4,big:.75});if(W.cb>1)fx.push({x:6,y:3.5,t:'Combo x'+W.cb+'!',c:'#ffc928',a:1.4,big:1.1});puffs(34,x,1,y,{c:['#ffc928','#e2263d','#35a7ff','#43c878','#ffffff'],up:3.4,v:1.8,g:5,s:.05,l:1.1})}
-    if(k==='m'){fx.push({x:6,y:2,t:'Order missed '+v,c:'#ff9d9d',a:1.4});shake=.25}
+    if(k==='s'){fx.push({x,y,t:'+'+v,c:'#fff',a:1.4,big:.75});if(W.cb>1)cbT=1;puffs(34,x,1,y,{c:['#ffc928','#e2263d','#35a7ff','#43c878','#ffffff'],up:3.4,v:1.8,g:5,s:.05,l:1.1})}
+    if(k==='m'){toast('Order missed '+v);shake=.25}
     if(k==='t'){const o=v&&(v[1]===me?P:R[v[1]]);if(o)fx.push({fly:v[0],id:++fxId,x:o.x,y:o.y,X:x,Y:y,to:i,a:.36})}
     if(k==='c')puffs(6,x,.8,y,{c:'#ffffff',up:1,v:.6,s:.04});if(k==='w')puffs(8,x,.9,y,{c:['#fff','#a9e6f7'],up:1.6,v:.7,g:2,s:.05});if(k==='g')shake=.6;
     if(k==='f'){toast('Fire! Grab the extinguisher');shake=.35}if(k==='x')toast('No order for this plate yet')}
@@ -860,7 +860,7 @@ function draw(t,dt,stale){
   rr(rx-54,4,108,W.cb>1?100:80,12,'#142530b8');c.textAlign='center';c.textBaseline='middle';c.font=`${low?28+Math.sin(t*8)*2:26}px "Lilita One",Nunito,sans-serif`;c.fillStyle=low?'#ff8f9b':'#fff';c.fillText(W.tut?'Tutorial':(T/60|0)+':'+String(T%60).padStart(2,'0'),rx,22);
   c.font='18px "Lilita One",Nunito,sans-serif';c.fillStyle='#fff';c.fillText('Score '+W.sc,rx,46);
   goals(W).forEach((v,i)=>{c.save();c.translate(rx+(i-1)*26,67);c.scale(.46,.46);c.translate(-24,-24);pa('M24 3l6.400 13.400 14.600 2-10.700 10.300 2.600 14.600L24 36.300 11.100 43.300l2.600-14.600L3 18.400l14.600-2z',W.sc>=v?'#ffc928':'#50636e');c.restore()});
-  if(W.cb>1){c.fillStyle='#ffc928';c.fillText('Combo x'+W.cb,rx,91)}
+  cbT=Math.max(0,cbT-dt);if(W.cb>1){c.fillStyle=cbT>0&&Math.sin(t*20)>0?'#fff':'#ffc928';c.font=`${18+cbT*5}px "Lilita One",Nunito,sans-serif`;c.fillText('Combo x'+W.cb,rx,91)}
   if(tall){const tw=(VW-124)/4;W.or.slice(0,4).forEach((o,i)=>ticket(o,8+i*tw,10,tw-8,64,!i))}
   else{const sw=sd-14,tw=(sw-8)/2,th=Math.max(44,Math.min(66,(VH-190)/2));W.or.slice(0,4).forEach((o,i)=>ticket(o,7+i%2*(tw+8),8+(i>>1)*(th+9),tw,th,!i))}
   if(on&&W.ph==='play'){const at=Gd[1]>=0&&Gd[1]===tgt,tx=W.cd>0&&ROT.matches?'Turn your phone sideways':at&&!/blue|Wait/.test(Gd[0])?Gd[0]+' (red button)':Gd[0],bw=tall?VW-16:Math.min(VW-2*sd-10,440),hy=tall?84:3;let f=16;do c.font=`800 ${f}px Nunito,sans-serif`;while(c.measureText(tx).width>bw-20&&--f>11);rr(VW/2-bw/2,hy,bw,25,9,'#ffc928');c.fillStyle='#1d2b38';c.textAlign='center';c.fillText(tx,VW/2,hy+13.500)}
@@ -870,7 +870,7 @@ function draw(t,dt,stale){
     const T1=W.tut?'Tutorial':`Level ${W.lv+1}: ${LV[W.lv].n}`;let f=34;do c.font=`${f}px "Lilita One",sans-serif`;while(c.measureText(T1).width>VW-40&&--f>16);c.lineWidth=8;c.strokeText(T1,VW/2,VH*.24);c.fillStyle='#ffc928';c.fillText(T1,VW/2,VH*.24);
     if(!W.tut)lbl(LV[W.lv].tip,VW/2,VH*.24+36,Math.min(17,VW/30),'#142530cc','#fff',22);
     c.font=`${Math.min(110,VH*.3)*k}px "Lilita One",sans-serif`;c.lineWidth=14;c.strokeText(n,VW/2,VH*.62);c.fillStyle='#fff';c.fillText(n,VW/2,VH*.62)}
-  else{const m=stale?'Waiting for the host…':(tstT-=dt)>0?tst:'';if(m)lbl(m,VW/2,VH*.3,Math.min(22,VW/26),'#d7263d','#fff',30)}}
+  else{const m=stale?'Waiting for the host…':(tstT-=dt)>0?tst:'';if(m)lbl(m,VW/2,stale?VH*.3:(tall?122:on?43:18),stale?22:14,'#d7263d','#fff',20)}}
 const el=(x,y,a,b,f,r=0)=>{c.fillStyle=f;c.beginPath();c.ellipse(x,y,a,b,r,0,7);c.fill()};
 const rr=(x,y,w,h,r,f)=>{c.fillStyle=f;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()};
 const pa=(d,f,s,lw)=>{const p=new Path2D(d);if(f){c.fillStyle=f;c.fill(p)}if(s){c.strokeStyle=s;c.lineWidth=lw||2;c.lineCap=c.lineJoin='round';c.stroke(p)}};
