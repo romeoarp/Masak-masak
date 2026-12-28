@@ -1,22 +1,28 @@
 # Warung Kebut
 
-Game masak co-op untuk 1–4 orang, masing-masing di HP sendiri. Cukup dibuka di browser, tanpa instal dan tanpa akun.
+A 3D co-op cooking game for 1–4 players, each on their own phone. It runs in the browser, with no install and no account.
 
-**Main:** https://romeoarp.github.io/Masak-masak/
+**Play:** https://romeoarp.github.io/Masak-masak/
 
-## Main berdua
-1. Pemain pertama membuka link, mengisi nama, lalu menekan **Buka dapur baru**.
-2. Tekan **Kirim link undangan** dan kirim ke teman, atau sebutkan kode 4 hurufnya.
-3. Teman membuka link di HP-nya, mengisi nama, lalu menekan **Gabung**.
-4. Pemain pertama memilih dapur dan menekan **Mulai masak**.
+## Play together
+1. Player one opens the link, types a name and presses **Open a kitchen**.
+2. Press **Send invite link**, or tell your friend the 4-letter code.
+3. The friend opens the link, types a name and presses **Join**.
+4. Player one picks a level and presses **Start cooking**, and must keep the page open while playing.
 
-Pembuka dapur harus tetap membuka halamannya selama bermain.
+There are ten levels. One star unlocks the next one. Progress is saved on each phone.
 
-## Memasang di GitHub Pages
-Settings → Pages → Source: **Deploy from a branch** → Branch: **main**, folder **/(root)** → Save. Tunggu 1–2 menit.
+## GitHub Pages
+Settings → Pages → Source: **Deploy from a branch** → **main**, **/(root)** → Save.
 
-## Pembaruan otomatis
-Setiap perubahan `index.html` di branch `main` diterbitkan ulang oleh GitHub Pages. Halaman yang sedang terbuka di menu memeriksa versi baru tiap menit dan memuat ulang sendiri. Permainan yang sedang berjalan tidak diganggu.
+Every push to `main` is published automatically. A page waiting on the menu checks for a new version every minute and reloads itself; a running game is never interrupted.
 
-## Sambungan
-HP tersambung langsung lewat WebRTC ([PeerJS](https://peerjs.com), lisensi MIT). Kalau jaringan memblokirnya, game pindah ke relai MQTT publik (EMQX, HiveMQ). Yang dikirim hanya nama panggilan dan keadaan permainan, dan relainya tidak privat, jadi jangan memakai data pribadi sebagai nama.
+## Files
+- `index.html`: the game
+- `three.min.js`: 3D graphics, [three.js](https://threejs.org) r149, MIT
+- `peerjs.min.js`: phone-to-phone connection, [PeerJS](https://peerjs.com) 1.5.4, MIT
+
+All three files must stay in the same folder.
+
+## Connection
+Phones connect directly over WebRTC. If a network blocks that, the game falls back to public MQTT relays (EMQX, HiveMQ). Only nicknames and game state are sent, and the relays are not private, so do not use personal details as a name.
