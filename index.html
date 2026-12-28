@@ -148,7 +148,7 @@ label{display:grid;gap:4px;font-size:15px}
    Jalur 1: WebRTC langsung antar-HP (PeerJS). Jalur 2, cadangan otomatis: relai MQTT publik lewat WebSocket.
    Setiap pesan berisi keadaan utuh dan nomor urut, jadi pesan ganda, hilang, atau terlambat tidak merusak permainan. */
 const Net=(()=>{
-  const CFG=window.WK_NET||{},VER='warung-kebut-6-',BROKERS=CFG.brokers||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
+  const CFG=window.WK_NET||{},VER='warung-kebut-7-',BROKERS=CFG.brokers||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
   /* klien MQTT 3.1.1 kecil, QoS 0 */
   function mqtt(url,sub,onMsg,onUp){
     let ws=null,up=false,dead=false,buf=new Uint8Array(0),wait=1500,ping=0,tm=0;
@@ -169,7 +169,7 @@ const Net=(()=>{
       close(){dead=true;up=false;clearInterval(ping);clearTimeout(tm);setTimeout(()=>{try{ws&&ws.close()}catch(e){}},300)}}}
 
   function join(code,isHost){return new Promise((res,rej)=>{
-    const id=rid(),hid=VER+code.toLowerCase(),T='warungkebut/6/'+code.toLowerCase(),now=()=>performance.now();
+    const id=rid(),hid=VER+code.toLowerCase(),T='warungkebut/7/'+code.toLowerCase(),now=()=>performance.now();
     let seq=1,mine={peer:id,presence:{},sameTab:true},others={},closed=false,ready=false,peer=null,conn=null,hostRx=0,rtcRx=0,via=-1,dirty=new Set([id]),tick=0,lastBeat=0,retry=0,t0=now();
     const links=new Map(); /* host: id tamu -> {conn,rtc,mq:[t,t]} */
     const ok=()=>{if(!ready){ready=true;clearTimeout(lim);res(room)}},fail=c=>{if(ready||closed)return;stop();rej(new Error(c))};
@@ -236,22 +236,22 @@ const $=i=>document.getElementById(i), COL=['#d7263d','#1f55b5','#8a3fb0','#e07a
    barang = bahan*4+status (0 mentah,1 potong,2 matang,3 gosong); piring = 100+isi; 90 = piring kotor */
 const ING=['Rice','Chicken','Cabbage','Chili','Egg'], DONE=[2,2,1,1,2], CHOP=[0,1,1,1,0], COOK={0:8,5:7,16:5}, BURN=11;
 const CRATE={R:0,A:1,K:2,C:3,T:4};
-const DISH={3:'Chicken rice',12:'Spicy greens',11:'Spicy chicken',17:'Egg rice',25:'Spicy egg rice',15:'Full plate',31:'Royal plate'};
+const DISH={3:'Chicken rice',7:'Garden chicken',12:'Spicy greens',11:'Spicy chicken',17:'Egg rice',25:'Spicy egg rice',15:'Full plate',31:'Royal plate'};
 const GW=12,GH=7,GN=84,ix=i=>i%GW,iy=i=>i/GW|0;
 /* ordered from easy to hard. ext: where the extinguisher starts. burn: seconds until cooked food burns. rush: time between orders. pat: customer patience.
    cap: most orders at once. s1: share of the goal needed for the first star. goal: [solo, duo] score worth three stars */
 const LV=[
  {n:'Morning Stall',tip:'Chop, cook, plate and serve',th:'day',t:150,rec:[12,3],burn:22,rush:1.5,pat:1.6,cap:2,s1:0.2,ext:35,goal:[140,210],m:['##RA#SS#KC##','B..........P','B..........#','#...####...O','#...####...O','B..........X','############']},
- {n:'Night Market',tip:'Plates come back dirty now. Keep washing',th:'night',t:180,rec:[12,3,17],burn:18,rush:1.35,pat:1.45,cap:3,s1:0.22,ext:47,goal:[160,220],m:['#KC##SS##TA#','P..........B','P.###..###.B','O..........#','O.###..###.R','W..........D','##X######X##']},
- {n:'Ice Cellar',tip:'Careful, the floor is slippery!',th:'ice',ice:1,t:180,rec:[3,12,17,11],burn:16,rush:1.25,pat:1.35,cap:3,s1:0.25,ext:3,goal:[140,230],m:['#RA##SS##KC#','T..........P','B..........P','B...#..#...O','B..........O','W..........D','###X####X###']},
- {n:'Split Kitchen',tip:'Pass food over the middle counter, or throw it',th:'beach',t:180,rec:[17,3,11],burn:14,rush:1.15,pat:1.25,cap:4,s1:0.28,ext:35,goal:[120,250],m:['#RAT##SS####','K....#.....P','C....#.....#','#....G.....O','B....#.....O','B....#.....W','##X###D##X##']},
- {n:'Rocking Boat',tip:'The wall slides every 18 seconds',th:'sea',move:1,t:200,rec:[3,12,17,11],burn:13,rush:1.1,pat:1.2,cap:4,s1:0.3,ext:8,goal:[90,180],m:['#RA##S#S#KC#','T....N.....P','B....N.....P','B....#.....O','#....M.....O','W....M.....D','##X######X##']},
- {n:'Conveyor Hall',tip:'Put food on the belt to send it across',th:'plant',belt:[39,40,41,42,43,44],t:190,rec:[17,3,11,15],burn:12,rush:1,pat:1.1,cap:4,s1:0.32,ext:10,goal:[100,230],m:['#RAT##KBSS##','C....#.....P','B....#.....P','B..ZZZZZZ..O','B....G.....O','#....#.....W','##X####D##X#']},
- {n:'Ring Road',tip:'The stoves are in the middle. Mind the traffic',th:'park',t:180,rec:[11,25,15,12],burn:11,rush:1,pat:1.05,cap:4,s1:0.35,ext:47,goal:[170,250],m:['#R#A##T##K##','B..........C','B.##SSSS##.#','#..........#','P.##OO##PP.#','W..........D','####X##X####']},
- {n:'Hot Wok',tip:'These stoves run hot. Food burns fast!',th:'lava',t:180,rec:[3,17,11,25,15],burn:7,rush:0.95,pat:1,cap:4,s1:0.37,ext:23,goal:[120,220],m:['##R##SSS##A#','T..........#','B..######..K','B..........C','P..##..##..O','P..........O','#W##D##X##X#']},
- {n:'Frozen Voyage',tip:'Slippery floor and sliding walls',th:'ice',ice:1,move:1,t:200,rec:[11,15,25,17],burn:10,rush:0.9,pat:0.95,cap:4,s1:0.4,ext:5,goal:[80,150],m:['#RAT##S#S#C#','K...M..N...P','B...M..N...P','B...#..#...O','B...N..M...O','W...N..M...D','##X######X##']},
- {n:'Grand Feast',tip:'Everything at once. Good luck, chefs!',th:'night',move:1,belt:[27,28,29,30,31,32],t:210,rec:[31,15,11,25],burn:9,rush:0.8,pat:0.9,cap:4,s1:0.45,ext:36,goal:[200,270],m:['#RAT#SS#KC##','B..........B','B..ZZZZZZ..B','#..........O','P..MM..NN..O','P..........D','#W##X##X####']}];
-const SPAWN=[[[2.5,2.5],[9.5,2.5],[2.5,5.5],[9.5,5.5]],[[5.5,3.5],[6.5,3.5],[3.5,3.5],[8.5,3.5]],[[2.5,2.5],[9.5,2.5],[2.5,4.5],[9.5,4.5]],[[2.5,3.5],[8.5,3.5],[3.5,4.5],[9.5,4.5]],[[2.5,3.5],[8.5,3.5],[3.5,4.5],[9.5,4.5]],[[2.5,2.5],[8.5,2.5],[2.5,4.5],[8.5,4.5]],[[3.5,3.5],[8.5,3.5],[3.5,1.5],[8.5,1.5]],[[2.5,3.5],[9.5,3.5],[4.5,3.5],[7.5,3.5]],[[2.5,3.5],[9.5,3.5],[1.5,2.5],[10.5,2.5]],[[2.5,3.5],[9.5,3.5],[5.5,3.5],[7.5,3.5]]];
+ {n:'Night Market',tip:'Plates come back dirty now. Keep washing',th:'night',t:180,rec:[12,3,17],burn:18,rush:1.35,pat:1.45,cap:3,s1:0.22,ext:47,goal:[160,230],m:['#KC##SS##TA#','P..........B','P.###..###.B','O..........#','O.###..###.R','W..........D','##X######X##']},
+ {n:'Ice Cellar',tip:'Careful, the floor is slippery!',th:'ice',ice:1,t:180,rec:[3,12,17,11],burn:16,rush:1.25,pat:1.35,cap:3,s1:0.25,ext:3,goal:[150,240],m:['#RA##SS##KC#','T..........P','B..........P','B...#..#...O','B..........O','W..........D','###X####X###']},
+ {n:'Split Kitchen',tip:'Each side needs the other. Pass over the middle',th:'beach',t:180,rec:[17,3,11],burn:14,rush:1.15,pat:1.25,cap:4,s1:0.28,ext:48,goal:[140,290],m:['#AT#S##RC#S#','B....#.....B','P....#.....P','O....G.....O','#....#.....#','W....#.....W','##X#D##D#X##']},
+ {n:'Rocking Boat',tip:'The wall slides every 18 seconds',th:'sea',move:1,t:200,rec:[3,12,17,11],burn:13,rush:1.1,pat:1.2,cap:4,s1:0.3,ext:8,goal:[110,180],m:['#RA##S#S#KC#','T....N.....B','B....N.....P','P....#.....O','O....M.....#','W....M.....D','##X######X##']},
+ {n:'Conveyor Hall',tip:'Two belts, two directions. Send each other food',th:'plant',belt:[[27,28,29,30,31,32],[56,55,54,53,52,51]],t:190,rec:[17,7,11,15],burn:12,rush:1,pat:1.1,cap:4,s1:0.32,ext:48,goal:[100,270],m:['#ATKS##RC#S#','B....#.....B','P..ZZZZZZ..P','O....#.....O','#..ZZZZZZ..#','W....G.....W','##X#D##D#X##']},
+ {n:'Ring Road',tip:'The stoves are in the middle. Mind the traffic',th:'park',t:180,rec:[11,25,15,12],burn:11,rush:1,pat:1.05,cap:4,s1:0.35,ext:47,goal:[170,270],m:['#R#A##T##K##','B..........C','B.##SSSS##.#','#..........#','P.##OO##PP.#','W..........D','####X##X####']},
+ {n:'Hot Wok',tip:'These stoves run hot. Food burns fast!',th:'lava',t:180,rec:[3,17,11,25,15],burn:7,rush:0.95,pat:1,cap:4,s1:0.37,ext:23,goal:[130,220],m:['##R##SSS##A#','T..........#','B..######..K','B..........C','P..##..##..O','P..........O','#W##D##X##X#']},
+ {n:'Frozen Voyage',tip:'Slippery floor and sliding walls',th:'ice',ice:1,move:1,t:200,rec:[11,15,25,17],burn:10,rush:0.9,pat:0.95,cap:4,s1:0.4,ext:5,goal:[100,160],m:['#RAT##S#S#C#','K...M..N...B','B...M..N...P','O...#..#...O','P...N..M...#','W...N..M...D','##X######X##']},
+ {n:'Grand Feast',tip:'Everything at once. Good luck, chefs!',th:'night',move:1,belt:[[27,28,29,30,31,32]],t:210,rec:[31,15,11,25],burn:9,rush:0.8,pat:0.9,cap:4,s1:0.45,ext:60,goal:[190,270],m:['#RAT#SS#KC##','B..........B','B..ZZZZZZ..B','O..........O','P..MM..NN..P','#..........D','#W##X##X####']}];
+const SPAWN=[[[2.5,2.5],[9.5,2.5],[2.5,5.5],[9.5,5.5]],[[5.5,3.5],[6.5,3.5],[3.5,3.5],[8.5,3.5]],[[2.5,2.5],[9.5,2.5],[2.5,4.5],[9.5,4.5]],[[2.5,3.5],[8.5,3.5],[3.5,4.5],[9.5,4.5]],[[2.5,3.5],[8.5,3.5],[3.5,4.5],[9.5,4.5]],[[2.5,3.5],[8.5,3.5],[2.5,1.5],[8.5,1.5]],[[3.5,3.5],[8.5,3.5],[3.5,1.5],[8.5,1.5]],[[2.5,3.5],[9.5,3.5],[4.5,3.5],[7.5,3.5]],[[2.5,3.5],[9.5,3.5],[1.5,2.5],[10.5,2.5]],[[2.5,3.5],[9.5,3.5],[5.5,3.5],[7.5,3.5]]];
 const RANK=i=>i<3?'Easy':i<6?'Medium':i<8?'Hard':'Expert',OLDLV=[0,2,4,1,3,7,5,6,8,9];
 const tile=(l,i)=>LV[l].m[iy(i)][ix(i)], bits=m=>m.toString(2).replace(/0/g,'').length;
 const solid=(w,x,y)=>{if(x<0||y<0||x>=GW||y>=GH)return true;const c=LV[w.lv].m[y][x];return c==='G'?!w.gap:c==='M'?!w.fz:c==='N'?!!w.fz:c!=='.'};
@@ -264,6 +264,7 @@ function newWorld(lv,n){
   for(let i=0;i<GN;i++)if(tile(lv,i)==='P')st(w,i)[2]=Math.ceil(4/np);
   st(w,LV[lv].ext)[0]=91;
   return w}
+const nearCh=(w,ch,a)=>{let b=-1,d=99;for(let i=0;i<GN;i++)if(tile(w.lv,i)===ch){const e=Math.abs(ix(i)-ix(a))+Math.abs(iy(i)-iy(a));if(e<d){d=e;b=i}}return b};
 const ev=(w,t,i,v)=>{w.ev.push([++w.eid,t,i,v]);if(w.ev.length>8)w.ev.shift()};
 function comp(it){if(it==null||it>=90)return 0;const g=it>>2;return (it&3)===DONE[g]?1<<g:0}
 const fits=(w,m)=>LV[w.lv].rec.some(r=>(r&m)===m);
@@ -296,8 +297,9 @@ function take(w,p,i,host){
     const m=h-100,o=w.or.filter(o=>o[1]===m).sort((a,b)=>a[2]-b[2])[0];
     if(!o){if(host)ev(w,'x',i,0);return false}
     const first=w.or[0][0];w.or.splice(w.or.indexOf(o),1);w.hd[p]=null;
-    if(host){w.cb=o[0]===first?Math.min(4,w.cb+1):1;const pts=bits(m)*10+Math.round(8*o[2]/o[3])*w.cb;w.sc+=pts;w.ok++;w.rt.push(6);ev(w,'s',i,pts)}
+    if(host){w.cb=o[0]===first?Math.min(4,w.cb+1):1;const pts=bits(m)*10+Math.round(8*o[2]/o[3])*w.cb;w.sc+=pts;w.ok++;w.rt.push([6,i]);ev(w,'s',i,pts)}
     return true}
+  if(h>100&&s[0]>100&&!(h-100&s[0]-100)&&fits(w,h-100|s[0]-100)){s[0]=100+(h-100|s[0]-100);w.hd[p]=100;return true}
   if(s[0]==null){if(c==='S'&&!(h in COOK))return false;s[0]=h;s[1]=0;w.hd[p]=null;return true}
   if(h>=100&&s[0]<80){const b=comp(s[0]),m=h-100;if(!b||m&b||!fits(w,m|b))return false;w.hd[p]=100+(m|b);s[0]=null;s[1]=0;return true}
   if(s[0]>=100&&h<80){const b=comp(h),m=s[0]-100;if(!b||m&b||!fits(w,m|b))return false;s[0]=100+(m|b);w.hd[p]=null;return true}
@@ -311,7 +313,7 @@ function step(w,dt,works,host){
   if(w.cd>0){w.cd-=dt;return}
   if(!w.tut)w.t=Math.max(0,w.t-dt);w.fzt-=dt;
   works.forEach((i,p)=>{if(!workable(w,i,w.hd[p]))return;if(w.fr[i]){w.fr[i][0]-=dt/1.5;if(w.fr[i][0]<=0&&host){delete w.fr[i];ev(w,'w',i)}return}const s=st(w,i);s[1]+=dt/1.8;
-    if(s[1]>=1&&host){s[1]=0;if(tile(w.lv,i)==='B'){s[0]++;ev(w,'c',i)}else{s[2]--;st(w,find(w,'P'))[2]++;ev(w,'w',i)}}});
+    if(s[1]>=1&&host){s[1]=0;if(tile(w.lv,i)==='B'){s[0]++;ev(w,'c',i)}else{s[2]--;st(w,nearCh(w,'P',i))[2]++;ev(w,'w',i)}}});
   for(const i in w.st){const s=w.st[i];if(tile(w.lv,i)!=='S'||s[0]==null||w.fr[i])continue;
     if(s[0] in COOK){s[1]+=dt/COOK[s[0]];if(s[1]>=1&&host){s[0]=(s[0]>>2)*4+2;s[1]=0;ev(w,'d',i)}}
     else if(w.tut);else if((s[0]&3)===3){s[1]+=dt/8;if(s[1]>=1&&host){s[1]=0;w.fr[i]=[1,9];ev(w,'f',+i)}}
@@ -322,11 +324,11 @@ function step(w,dt,works,host){
     w.rt=w.rt.filter(()=>{st(w,find(w,'P'))[2]++;return false});return}
   for(const i in w.fr){const f=w.fr[i];f[1]-=dt;if(f[1]<=0){f[1]=9;if(Object.keys(w.fr).length<6){const n=[-1,1,-GW,GW].map(d=>+i+d).filter(j=>j>=0&&j<GN&&Math.abs((ix(j))-(ix(i)))<2&&solid(w,ix(j),iy(j))&&'#SBG'.includes(tile(w.lv,j))&&!w.fr[j]);
     if(n.length){const j=n[Math.random()*n.length|0];w.fr[j]=[1,9];const q=st(w,j);if(q[0]!=null&&q[0]<80)q[0]=(q[0]>>2)*4+3;ev(w,'f',j)}}}}
-  if(LV[w.lv].belt&&(w.bt-=dt)<=0){w.bt=1.1;const B=LV[w.lv].belt;for(let k=B.length-2;k>=0;k--){const a=st(w,B[k]),b=st(w,B[k+1]);if(a[0]!=null&&b[0]==null){b[0]=a[0];a[0]=null}}}
+  if(LV[w.lv].belt&&(w.bt-=dt)<=0){w.bt=1.1;for(const B of LV[w.lv].belt)for(let k=B.length-2;k>=0;k--){const a=st(w,B[k]),b=st(w,B[k+1]);if(a[0]!=null&&b[0]==null){b[0]=a[0];a[0]=null}}}
   if(LV[w.lv].move&&w.fzt<=0){w.fzt=18;const A=[],B=[];for(let i=0;i<GN;i++){if(tile(w.lv,i)==='M')A.push(i);if(tile(w.lv,i)==='N')B.push(i)}
     const[a,b]=w.fz?[B,A]:[A,B];w.fz=1-w.fz;a.forEach((x,k)=>{const u=w.st[x],v=w.st[b[k]];delete w.st[x];delete w.st[b[k]];if(u)w.st[b[k]]=u;if(v)w.st[x]=v});ev(w,'g',0)}
   w.or=w.or.filter(o=>{if(o[2]>0)return true;w.ms++;w.cb=0;w.sc=Math.max(0,w.sc-10);ev(w,'m',0,-10);return false});
-  w.rt=w.rt.map(x=>x-dt).filter(x=>{if(x>0)return true;const d=find(w,'D');st(w,d<0?find(w,'P'):d)[2]++;return false});
+  w.rt=w.rt.map(x=>[x[0]-dt,x[1]]).filter(x=>{if(x[0]>0)return true;const d=nearCh(w,'D',x[1]);st(w,d<0?nearCh(w,'P',x[1]):d)[2]++;return false});
   w.ot-=dt;
   const max=Math.min(LV[w.lv].cap,w.n<2?3:4);
   if(w.or.length<max&&(w.ot<=0||!w.or.length)){const r=LV[w.lv].rec,m=w.oid?r[Math.random()*r.length|0]:r[0],T=Math.round((w.n<2?115:90)*LV[w.lv].pat);
@@ -346,15 +348,18 @@ function guide(w,p,px,py,busy){
   for(let k=0;k<Q.length;k++)for(const[x,y]of nb(Q[k])){const j=y*GW+x;if(D[j]===99&&!solid(w,x,y)){D[j]=D[Q[k]]+1;Q.push(j)}}
   const reach=i=>Math.min(99,...nb(i).filter(([x,y])=>!solid(w,x,y)).map(([x,y])=>D[y*GW+x]));
   const near=f=>{let b=-1,bd=99;for(let i=0;i<GN;i++){if(!solid(w,ix(i),iy(i))||w.fr[i])continue;const d=reach(i);if(d<bd&&f(tile(w.lv,i),w.st[i]||[null,0,0],i)){b=i;bd=d}}return b};
-  const belt=LV[w.lv].belt,mid=()=>belt&&reach(belt[belt.length-1])===99&&near((c,s)=>c==='Z'&&s[0]==null)>=0?near((c,s)=>c==='Z'&&s[0]==null):near((c,s,i)=>flat(c)&&s[0]==null&&nb(i).some(([x,y])=>!solid(w,x,y)&&D[y*GW+x]===99));
+  const out=(LV[w.lv].belt||[]).filter(b=>reach(b[b.length-1])===99).flat(),toBelt=()=>out.length?near((c,s,i)=>s[0]==null&&out.includes(i)):-1,mid=()=>toBelt()>=0?toBelt():near((c,s,i)=>flat(c)&&s[0]==null&&nb(i).some(([x,y])=>!solid(w,x,y)&&D[y*GW+x]===99));
   const ground=()=>{let b=-1,bd=99;for(let i=0;i<GN;i++){const v=w.st[i]?.[0];if(v==null||solid(w,ix(i),iy(i))||D[i]>=bd)continue;if(v>=80||w.or.some(o=>o[1]>>(v>>2)&1)){b=i;bd=D[i]}}return b};
+  let split=false;for(let i=0;i<GN;i++)if(!solid(w,ix(i),iy(i))&&D[i]===99)split=true;
   const h=w.hd[p],free=x=>near((c,s)=>c===x&&s[0]==null),desk=()=>near((c,s)=>flat(c)&&c!=='Z'&&s[0]==null);
   const pass=()=>{const i=mid();return i>=0?['Pass it on: put it in the middle',i]:null};
   const put=t=>pass()||[t,desk()];
+  const om=w.or[0]?.[1]||0,plates=[];for(const i in w.st){const v=w.st[i][0];if(v>100&&v<200&&(v-100&om)===v-100&&v-100!==om)plates.push([v-100,solid(w,ix(+i),iy(+i))?reach(+i)<99:D[i]<99])}w.hd.forEach((v,j)=>{if(v>100&&j!==p&&(v-100&om)===v-100&&v-100!==om)plates.push([v-100,!split])});plates.sort((a,b)=>bits(b[0])-bits(a[0])||b[1]-a[1]);
+  const away=plates[0]&&!plates[0][1]?plates[0][0]:0,give=b=>away&&om&b&&!(away&b)&&mid()>=0;
   const fire=Object.keys(w.fr).map(Number).filter(i=>reach(i)<99)[0];
   if(fire!=null){if(h===91)return['Face the fire, press Spray (blue)',fire];const e=near((c,s)=>s[0]===91);if(e>=0)return h==null?['Fire! Grab the extinguisher',e]:['Fire! Put that down first',desk()]}
   if(h===91)return['Fire is out. Put the extinguisher down',desk()];
-  const o=h>100?w.or.find(o=>(o[1]&(h-100))===h-100):w.or[0];
+  const o=h>100?w.or.find(o=>o[1]===h-100)||w.or.find(o=>(o[1]&(h-100))===h-100):w.or[0];
   if(h===90){const i=near(c=>c==='W');return i>=0?['Put the dirty plate in the sink',i]:put('Put it on a counter')}
   if(h!=null&&h<80&&(h&3)===3)return['Burnt! Throw it in the bin',near(c=>c==='X')];
   if(!o)return h>100?['No order needs this. Empty it in the bin',near(c=>c==='X')]:['Wait for an order',-1];
@@ -365,17 +370,21 @@ function guide(w,p,px,py,busy){
     if(i>=0)return['Add to the plate: '+ING[w.st[i][0]>>2].toLowerCase(),i];
     const j=near((c,s)=>c==='S'&&s[0]in COOK&&m>>(s[0]>>2)&1&&!(pm>>(s[0]>>2)&1));
     if(j>=0)return['Wait until it is cooked, then plate it',j];
+    const t=pm?near((c,s)=>s[0]>100&&!(s[0]-100&pm)&&(s[0]-100&m)===s[0]-100):-1;if(t>=0)return['Combine the two plates',t];
+    if(pm&&away&&!(away&pm)&&mid()>=0)return['Pass this plate to your friend',mid()];
     return['Put the plate on a counter for now',desk()]}
   if(h!=null){const g=h>>2,n=ING[g].toLowerCase();
-    if(comp(h)){const i=near((c,s)=>s[0]>=100&&!((s[0]-100)>>g&1)&&fits(w,(s[0]-100)|1<<g));if(i>=0)return['Put the '+n+' on the plate',i];return near(c=>c==='P')<0?put('Put it on a counter'):['Put the '+n+' on a counter',desk()]}
+    if(comp(h)){if(give(comp(h)))return pass();const i=near((c,s)=>s[0]>=100&&!((s[0]-100)>>g&1)&&fits(w,(s[0]-100)|1<<g));if(i>=0)return['Put the '+n+' on the plate',i];return near(c=>c==='P')<0?put('Put it on a counter'):['Put the '+n+' on a counter',desk()]}
     const t=h in COOK?'S':'B',i=free(t);if(i>=0)return['Put the '+n+' on '+PLACE[t],i];
     return near(c=>c===t)<0?put('Put it on a counter'):[(t==='S'?'Stoves':'Boards')+' are full. Use a counter',desk()]}
   let i=ground();if(i>=0){const v=w.st[i][0];return['Pick up the '+(v<80?ING[v>>2].toLowerCase():'plate')+' from the floor',i]}
   i=near((c,s)=>s[0]!=null&&s[0]<80&&(s[0]&3)===3);if(i>=0)return['Take the burnt food to the bin',i];
   i=near((c,s)=>s[0]>100&&w.or.some(o=>o[1]===s[0]-100));if(i>=0&&near(c=>c==='O')>=0)return['Order ready. Grab the plate',i];
+  {const half=near((c,s,i)=>s[0]>100&&(s[0]-100&m)===s[0]-100&&s[0]-100!==m&&(near((c2,t,j)=>j!==i&&t[0]>100&&!(t[0]-100&s[0]-100)&&(t[0]-100&m)===t[0]-100)>=0||away&&!(away&s[0]-100)&&mid()>=0&&!out.includes(i)&&!nb(i).some(([x,y])=>!solid(w,x,y)&&D[y*GW+x]===99)));if(half>=0)return['Grab this plate to combine it',half]}
   const onPlate=w.st&&Object.values(w.st).concat(w.hd.map(x=>[x])).filter(s=>s[0]>100&&((s[0]-100)&m)===s[0]-100).map(s=>s[0]-100).sort((a,b)=>bits(b)-bits(a))[0]||0;
   const plateAt=()=>{let j=near((c,s)=>s[0]>=100&&s[0]-100===onPlate);if(j<0)j=near((c,s)=>s[0]===100);if(j<0)j=near((c,s)=>c==='P'&&s[2]>0);return j};
   const need=b=>b&&m&b&&!(onPlate&b);
+  if(away){let j=near((c,s,i)=>give(comp(s[0]))&&!out.includes(i)&&!nb(i).some(([x,y])=>!solid(w,x,y)&&D[y*GW+x]===99));if(j>=0)return['Grab the '+ING[w.st[j][0]>>2].toLowerCase()+' and pass it on',j]}
   const wash=()=>{let j=near((c,s)=>c==='W'&&s[2]>0);if(j>=0)return['Press Wash (blue)',j];j=near((c,s)=>c==='D'&&s[2]>0);if(j<0&&near(c=>c==='W')>=0)j=near((c,s)=>s[0]===90);return j>=0?['Grab a dirty plate to wash',j]:null};
   if(near((c,s)=>c==='S'&&need(comp(s[0])))>=0){const j=plateAt();if(j>=0)return['Food is cooked. Grab a plate',j];const k=wash();if(k)return k}
   i=near((c,s,i)=>workable(w,i,null)==='Chop'&&!busy.includes(i));if(i>=0)return['Press Chop (blue)',i];
@@ -476,7 +485,7 @@ const newCode=()=>{const A='BCDFGHJKLMNPRSTVWXYZ';let c='';for(let i=0;i<4;i++)c
 const idle='One player opens a kitchen, friends join with the code or an invite link.';
 /* on GitHub Pages players connect phone to phone; inside claude.ai the page uses claude.ai's own room */
 const INC=!!window.claude?.use;
-async function link(c,isHost){if(!INC)return Net.join(c,isHost);const l=await window.claude.use('room');if(!l)throw new Error('claude');return l.join('kitchen6-'+c.toLowerCase())}
+async function link(c,isHost){if(!INC)return Net.join(c,isHost);const l=await window.claude.use('room');if(!l)throw new Error('claude');return l.join('kitchen7-'+c.toLowerCase())}
 async function enter(c,isHost){
   const tok=++joinToken;say(isHost?'Opening your kitchen…':'Looking for kitchen '+c+'… this can take 20 seconds.');$('host').disabled=$('join').disabled=true;
   let r=null,why='';for(let i=0;i<3&&!r;i++){try{r=await link(c,isHost)}catch(e){why=e.message;if(why==='taken')c=newCode();else break}}
@@ -766,7 +775,7 @@ function build3(){const L=LV[W.lv],th=TH[L.th],ps=[];lvl=W.lv;wallY={};beltS={};
   ps.push(p3(box(70,.1,50),th[0],6,L.th==='sea'?-.75:-.06,3.5));
   for(let i=0;i<GN;i++){const x=ix(i),y=iy(i),ch=L.m[y][x];ps.push(p3(box(1,.1,1),(x+y)&1?th[1]:th[2],x+.5,-.05+.001,y+.5));
     if(!'.GMN'.includes(ch))ps.push(...move3(station(ch==='Z'?'#':ch,i,th),x+.5,0,y+.5))}
-  if(L.belt)for(const i of L.belt)ps.push(p3(box(1,.03,.72),'#39434b',ix(i)+.5,.64,iy(i)+.5),p3(box(1,.06,.08),'#c9d2d8',ix(i)+.5,.65,iy(i)+.1),p3(box(1,.06,.08),'#c9d2d8',ix(i)+.5,.65,iy(i)+.9));
+  if(L.belt)for(const i of L.belt.flat())ps.push(p3(box(1,.03,.72),'#39434b',ix(i)+.5,.64,iy(i)+.5),p3(box(1,.06,.08),'#c9d2d8',ix(i)+.5,.65,iy(i)+.1),p3(box(1,.06,.08),'#c9d2d8',ix(i)+.5,.65,iy(i)+.9));
   ps.push(...props(L.th));
   stat=new T3.Mesh(merge(ps),mat);stat.castShadow=stat.receiveShadow=true;scene.add(stat);
   const w=merge(station('#',0,th));prim.wall=w;prim.gate=merge(station('G',0,th));fit3()}
@@ -799,13 +808,13 @@ function draw3(t,dt){
       if(!sol)use('wm'+i,g3('mark',()=>[p3(box(.86,.012,.07),'#ffb020',0,.012,.4),p3(box(.86,.012,.07),'#ffb020',0,.012,-.4),p3(box(.07,.012,.86),'#ffb020',.4,.012,0),p3(box(.07,.012,.86),'#ffb020',-.4,.012,0)]),x,0,z,W.fzt<3?1+Math.sin(t*14)*.06:1,0,glow)}
     if(ch==='G'&&sol)use('w'+i,prim.gate,x,0,z);
     if(ch==='O')for(let k=0;k<2;k++){const u=((t*.9+k*.5)%1-.5)*(ix(i)<6?-1:1)*.8;use('o'+i+k,g3('chev',()=>[p3(box(.26,.012,.09),'#ffe3e6',0,0,.085,{ry:.7}),p3(box(.26,.012,.09),'#ffe3e6',0,0,-.085,{ry:-.7})]),x+u,.645,z,1,ix(i)<6?3.1416:0,glow).visible=Math.abs(u)<.4}
-    if(ch==='Z')for(let k=0;k<2;k++)use('z'+i+k,g3('chev2',()=>[p3(box(.2,.012,.06),'#ffc928',0,0,.06,{ry:.7}),p3(box(.2,.012,.06),'#ffc928',0,0,-.06,{ry:-.7})]),ix(i)+(t*.9+k*.5)%1,.662,z,1,0,glow);
+    const bl=ch==='Z'&&L.belt.find(b=>b.includes(i)),bd=bl?Math.sign(bl[1]-bl[0]):1;if(bl)for(let k=0;k<2;k++)use('z'+i+k,g3('chev2',()=>[p3(box(.2,.012,.06),'#ffc928',0,0,.06,{ry:.7}),p3(box(.2,.012,.06),'#ffc928',0,0,-.06,{ry:-.7})]),bd>0?ix(i)+(t*.9+k*.5)%1:ix(i)+1-(t*.9+k*.5)%1,.662,z,1,bd>0?0:3.1416,glow);
     if(ch==='S'){const rice=s&&s[0]!=null&&s[0]>>2===0;use('p'+i,rice?g3('pot',()=>[p3(cyl(.3,.27,.24,20),'#aebbc3',0,.12,0),p3(tor(.3,.025),'#dfe8ec',0,.24,0,{rx:1.57}),p3(box(.12,.04,.08),'#33251f',.34,.18,0),p3(box(.12,.04,.08),'#33251f',-.34,.18,0),p3(cyl(.27,.27,.02,20),'#dff3fa',0,.19,0)]):g3('pan',()=>[p3(cyl(.33,.25,.08,22),'#2b3338',0,.05,0),p3(cyl(.28,.24,.02,22),'#465259',0,.085,0),p3(box(.08,.04,.34),'#1d2326',.18,.09,.4,{ry:.4})]),x+(s&&s[0]in COOK?Math.sin(t*30)*.006:0),.63,z)}
     if((ch==='P'||ch==='D')&&s)for(let k=0;k<Math.min(6,s[2]);k++)use('q'+i+k,geoOf(ch==='P'?100:90),x,.665+k*.052,z,1.15);
     if(ch==='W'&&s)for(let k=0;k<Math.min(3,s[2]);k++)use('q'+i+k,geoOf(90),x-.06+k*.07,.66+k*.05,z+.05,.95);
     if(ch==='B'&&(!s||s[0]==null))use('k'+i,g3('knife',()=>[p3(box(.3,.02,.1),'#e6eef1',.08,0,0),p3(rbox(.18,.05,.06,.02),'#4a2c1a',-.16,0,.02)]),x,.7,z,1,.5);
     if(s&&s[0]!=null&&!flying(i)){const busy=slots.some((q,j)=>!q.off&&(j===me?P.w:R[j]?.w)===i),k=s[0]&3;let X=x,y=sol?topOf(ch)+lift*(ch==='M'||ch==='N'?1:0):.02;
-      if(ch==='S'&&s[0]>>2===0)y=.82;if(ch==='Z'){const b=beltS[i],pr=i-1;if(!b||b.v!==s[0]){const from=beltS[pr];beltS[i]={v:s[0],t:from&&from.v===s[0]&&L.belt.includes(pr)&&(!W.st[pr]||W.st[pr][0]!==s[0])?t:-9}}X-=Math.max(0,1-(t-beltS[i].t)/.35)}
+      if(ch==='S'&&s[0]>>2===0)y=.82;if(ch==='Z'){const b=beltS[i],pr=i-bd;if(!b||b.v!==s[0]){const from=beltS[pr];beltS[i]={v:s[0],t:from&&from.v===s[0]&&bl.includes(pr)&&(!W.st[pr]||W.st[pr][0]!==s[0])?t:-9}}X-=bd*Math.max(0,1-(t-beltS[i].t)/.35)}
       const o=use('i'+i,geoOf(s[0]),X,y,z,sol?(ch==='S'?1:1.3):1.2,sol?0:.4);if(busy&&ch==='B')o.scale.y*=.86+Math.abs(Math.sin(t*19))*.14;
       if(!sol)use('sh'+i,g3('ringw',()=>[p3(tor(.34,.022),'#ffffff',0,.02,0,{rx:1.57})]),x,0,z,1+Math.sin(t*5)*.05,0,glow);
       if(ch==='S'&&!W.fr[i]){if(k<3){if(s[0]>>2)fry+=k===2?.7:1;else boil++;if(rate(dt,k===2?5:9))puffs(1,x,1,z,{c:'#ffffff',up:.9,v:.12,s:.06,gr:.12,l:.9})}else if(rate(dt,16))puffs(1,x,.9,z,{c:['#3b3433','#57504e'],up:1.2,v:.2,s:.09,gr:.16,l:1.1})
