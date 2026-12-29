@@ -58,7 +58,7 @@ label{display:grid;gap:4px;font-size:15px}
   </svg>
   <div class="panel">
     <div class="card">
-      <h1 style="font-size:26px">Cook together, each on your own phone</h1>
+      <h1 style="font-size:26px">Cook together, each on your own screen</h1>
       <label>Your name<input id="name" maxlength="12" autocomplete="off" placeholder="Chef"></label>
       <button id="host">Open a kitchen</button>
       <form id="jf" class="two"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="Kitchen code" aria-label="Kitchen code"><button class="b" id="join">Join</button></form>
@@ -104,7 +104,8 @@ label{display:grid;gap:4px;font-size:15px}
   <div class="panel">
     <div class="card" id="steps"></div>
     <div class="card"><p>1. Turn your phone sideways. Orders are at the top left.</p><p>2. Grab ingredients from the crates and prepare them as shown above.</p><p>3. Grab a plate, stand by the finished food and press the red button to fill it.</p><p>4. Take the plate to the red serving hatch. Serve the yellow-framed order first to build a combo of up to 4 times.</p></div>
-    <div class="card"><p><b>Red:</b> grab and drop.</p><p><b>Blue:</b> chop, wash, put out fires, or throw an ingredient. Thrown food lands on the floor and anyone can pick it up.</p><p><b>Yellow:</b> dash.</p><p>Burnt food left on the stove catches fire. Grab the extinguisher, face the fire and press Spray.</p><p>Earn at least one star to unlock the next level.</p><p>On a computer: WASD or arrows, Space to grab, F to chop or throw, Shift to dash.</p></div>
+    <div class="card"><p><b>Red:</b> grab and drop.</p><p><b>Blue:</b> chop, wash, put out fires, or throw an ingredient. Thrown food lands on the floor and anyone can pick it up.</p><p><b>Yellow:</b> dash.</p><p>Burnt food left on the stove catches fire. Grab the extinguisher, face the fire and press Spray.</p><p>Earn at least one star to unlock the next level.</p></div>
+    <div class="card"><p><b>On a laptop</b></p><p>Move with <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or the arrow keys.</p><p><kbd>Space</kbd> or left click does almost everything: grab, drop, chop, wash and spray.</p><p><kbd>E</kbd> or right click throws an ingredient. <kbd>Q</kbd> dashes.</p><p><kbd>Enter</kbd> starts, or goes to the next level. <kbd>H</kbd> hints, <kbd>M</kbd> sound, <kbd>Esc</kbd> twice to quit.</p></div>
     <button id="hx">Got it</button>
   </div>
 </section>
@@ -113,6 +114,12 @@ label{display:grid;gap:4px;font-size:15px}
 #play{position:fixed;inset:0;background:var(--deep);touch-action:none;overscroll-behavior:none;overflow:hidden}
 #cv,#hud{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hud{pointer-events:none}
+kbd{display:inline-block;min-width:26px;padding:2px 7px;border-radius:6px;background:#fff;color:#1d2b38;border:1px solid #9aa7ad;border-bottom-width:3px;font:800 14px/1.35 Nunito,system-ui,sans-serif;text-align:center;text-shadow:none}
+#keys{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);display:none;gap:8px 20px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100% - 16px);padding:7px 16px;border-radius:12px;background:#142530d9;color:#fff;font-size:15px;pointer-events:none}
+#keys span{white-space:nowrap}#keys b{display:inline-block;min-width:44px}#keys .off{opacity:.45}
+.kb #joy,.kb #btn{display:none}.kb #keys{display:flex}
+.kb #quit,.kb #hint,.kb #mute{bottom:auto;top:calc(100% - 44px)}
+@media (max-width:900px){.kb #keys{bottom:42px}}
 #joy{position:absolute;left:0;bottom:0;width:44%;height:74%;touch-action:none}
 #stick{position:absolute;left:104px;top:calc(100% - 118px);width:0;height:0;opacity:.55}#stick.on{opacity:.65}
 #ring{position:absolute;left:-66px;top:-66px;width:132px;height:132px;border-radius:50%;background:#14253055;border:4px solid #ffffffb0}
@@ -130,12 +137,13 @@ label{display:grid;gap:4px;font-size:15px}
 #stars{display:flex;justify-content:center;gap:6px}#stars svg{width:54px}
 /* HP tegak: dapur diputar, pemain cukup memiringkan HP (juga saat rotasi otomatis terkunci) */
 @media (orientation:portrait) and (pointer:coarse){#play{inset:auto;left:50%;top:50%;width:100vh;width:100dvh;height:100vw;transform:translate(-50%,-50%) rotate(90deg)}}
-@media (orientation:landscape) and (max-height:560px){#menu{flex-direction:row;align-items:stretch;min-height:100vh}#menu .art{background:#4fc3c7;width:44%;height:100vh;max-height:none;position:sticky;top:0}#menu .panel{flex:1;width:auto;padding:14px 16px;align-content:center;max-width:none}#lobby .panel,#help .panel{width:min(100% - 32px,640px)}}
+@media (orientation:landscape) and (min-width:600px){#menu{flex-direction:row;align-items:stretch;min-height:100vh}#menu .art{background:#4fc3c7;width:44%;height:100vh;max-height:none;position:sticky;top:0}#menu .panel{flex:1;width:auto;padding:14px 16px;align-content:center;max-width:560px;margin:0 auto}#lobby .panel,#help .panel{width:min(100% - 32px,640px)}}
 </style>
 <section id="play" hidden>
   <canvas id="cv" aria-label="Game kitchen"></canvas><canvas id="hud" aria-hidden="true"></canvas>
   <div id="joy"><div id="stick"><div id="ring"></div><div id="knob"></div></div></div>
   <div id="btn"><button id="ba">Grab</button><button id="bw" class="b">Chop</button><button id="bd">Dash</button></div>
+  <div id="keys"><span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> Move</span><span><kbd>Space</kbd> <b id="k1">Grab</b></span><span id="k2" class="off"><kbd>E</kbd> Throw</span><span><kbd>Q</kbd> Dash</span></div>
   <button id="quit">Quit</button><button id="hint"></button><button id="mute">Suara: nyala</button>
   <div id="over" hidden><div class="card"><h2 id="ot" style="font-size:32px"></h2><div id="stars"></div><p id="os"></p><div><button id="next">Next level</button><button id="again" class="b">Play again</button><button id="lvls" class="w">Levels</button></div><p id="ow"></p></div></div>
 </section>
@@ -615,8 +623,25 @@ let tst='',tstT=0;const toast=t=>{tst=t;tstT=2.500};
 
 /* ---------- controls ---------- */
 const key={};let jv=[0,0],jid=null;
-addEventListener('keydown',e=>{if($('play').hidden||/INPUT/.test(e.target.tagName))return;const k=e.key.toLowerCase();if(/^arrow|^ $/.test(k))e.preventDefault();if(e.repeat)return;key[k]=1;if(k===' '||k==='e')doTake();if(k==='f'||k==='k')doWork();if(k==='shift')doDash()});
-addEventListener('keyup',e=>key[e.key.toLowerCase()]=0);addEventListener('blur',()=>{for(const k in key)key[k]=0;jend()});
+/* laptop mode: on with a mouse or trackpad, or at the first key press; off again at the first touch */
+let kb=matchMedia('(hover:hover) and (pointer:fine)').matches;
+function setKb(v){if(v!==kb||$('play').classList.contains('kb')!==v){kb=v;$('play').classList.toggle('kb',v);if(!$('play').hidden)resize()}}setKb(kb);
+addEventListener('pointerdown',e=>{if(e.pointerType==='touch')setKb(false)},true);
+/* one key for everything: work on what is in front if it needs work, otherwise grab or drop */
+function smart(){if(!W||W.ph!=='play'||W.cd>0)return;pick();if(workable(W,tgt,W.hd[me]))doWork();else doTake()}
+/* physical keys, so any keyboard language or input method works */
+const KM={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',ArrowUp:'w',ArrowLeft:'a',ArrowDown:'s',ArrowRight:'d'};
+addEventListener('keydown',e=>{if($('play').hidden){if(e.code==='Enter'&&!e.repeat&&!$('lobby').hidden&&!$('start').hidden&&e.target.tagName!=='BUTTON'){e.preventDefault();$('start').click()}return}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;const k=e.code;
+  if(!$('over').hidden){if(k==='Enter'&&!e.repeat){e.preventDefault();const b=['next','again','lvls'].map($).find(b=>!b.hidden);if(b)b.click()}return}
+  if(KM[k]||/^(Space|Enter|KeyE|KeyF|KeyQ|KeyJ|KeyK|KeyL|Shift(Left|Right))$/.test(k)){e.preventDefault();setKb(true)}
+  if(e.repeat)return;if(KM[k])key[k]=1;
+  if(k==='Space'||k==='Enter'||k==='KeyJ')smart();if(k==='KeyE'||k==='KeyF'||k==='KeyK')doWork();if(k==='KeyQ'||k==='KeyL'||k.startsWith('Shift'))doDash();
+  if(k==='KeyH')$('hint').click();if(k==='KeyM')$('mute').click();if(k==='Escape')$('quit').click()});
+addEventListener('keyup',e=>{key[e.code]=0;if(e.code==='Space'&&!$('play').hidden)e.preventDefault()});addEventListener('blur',()=>{for(const k in key)key[k]=0;jend()});
+const held=d=>Object.keys(KM).some(k=>KM[k]===d&&key[k])?1:0;
+$('cv').addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;setKb(true);if(e.button===0)smart();if(e.button===2)doWork()});
+for(const i of['hint','mute','quit'])$(i).addEventListener('click',()=>$(i).blur());
 const joy=$('joy');
 const ROT=matchMedia('(orientation:portrait) and (pointer:coarse)');
 /* floating stick: it appears under the thumb anywhere on the left side, and follows when the thumb slides further */
@@ -637,7 +662,7 @@ function doTake(){if(!W||W.ph!=='play'||W.cd>0)return;P.w=-1;pick();const h=W.hd
   if(ok){const n=W.hd[me];(ch==='X'?SFX.trash:ch==='S'&&h!=null&&h<80?SFX.pan:(h>=90||n>=90)&&ch!=='O'?SFX.plate:h==null?SFX.take:SFX.put)();if(ch==='S'&&h!=null&&h<80)puffs(8,ix(i)+.5,.9,iy(i)+.5,{c:'#fff',up:1.2,v:.5,s:.07,gr:.15})}}
 function doWork(){if(!W||W.ph!=='play'||W.cd>0)return;const h=W.hd[me];
   if(workable(W,tgt,h)){P.w=tgt;return}
-  if(h>=80&&h!==91)return toast('Plates cannot be thrown. Press red to put it down');
+  if(h>=80&&h!==91)return toast('Plates cannot be thrown. Press '+(kb?'Space':'red')+' to put it down');
   if(h!=null&&h<80){if(aim<0)return toast('No free floor that way');const k=aim;if(lob(W,me,k,mode!=='guest')&&mode==='guest')q.push([++seq,k])}}
 function doDash(){if(W&&W.ph==='play'&&W.cd<=0&&P.cool<=0){P.dash=.17;P.cool=.75;SFX.dash()}}
 /* what the red button acts on: things that work here come first, then whatever is in front */
@@ -651,7 +676,7 @@ function findAim(){const h=W.hd[me];if(h==null||h>=80)return -1;
   for(let d=2.750;d>=0;d-=.25){const k=at(d);if(k>=0)return k}
   return -1}
 function move(dt){
-  let x=jv[0]+(key.d||key.arrowright?1:0)-(key.a||key.arrowleft?1:0),y=jv[1]+(key.s||key.arrowdown?1:0)-(key.w||key.arrowup?1:0);
+  let x=jv[0]+held('d')-held('a'),y=jv[1]+held('s')-held('w');
   const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}
   P.cool-=dt;P.dash-=dt;P.mv=0;
   if(W.cd<=0&&W.ph==='play'){
@@ -688,7 +713,7 @@ function frame(now){
   const hh=W.hd[me],wk=workable(W,tgt,hh)||(hh!=null&&hh<80?'Throw':''),ta=W.hd[me]==null?'Grab':'Drop',tb=wk||'Chop';$('bw').classList.toggle('off',!wk||wk==='Throw'&&aim<0);
   if((tips||W.tut)&&now>gT){gT=now+150;Gd=guide(W,me,P.x,P.y,slots.map((s,i)=>i===me||s.off?-1:R[i]?.w??-1))}
   
-  if($('ba').textContent!==ta)$('ba').textContent=ta;if($('bw').textContent!==tb)$('bw').textContent=tb;
+  if(kb){const l=wk&&wk!=='Throw'?wk:ta;if($('k1').textContent!==l)$('k1').textContent=l;$('k2').classList.toggle('off',aim<0)}if($('ba').textContent!==ta)$('ba').textContent=ta;if($('bw').textContent!==tb)$('bw').textContent=tb;
   draw(now/1000,dt,stale)}
 
 /* ---------- drawing ---------- */
@@ -789,7 +814,9 @@ function build3(){const L=LV[W.lv],th=TH[L.th],ps=[];lvl=W.lv;wallY={};beltS={};
   const w=merge(station('#',0,th));prim.wall=w;prim.gate=merge(station('G',0,th));fit3()}
 /* place the camera so the kitchen exactly fills the free part of the screen */
 let base3=null;
-function fit3(){if(!R3||!W)return;const tall=VH>VW*.8,s=tall?6:Math.min(112,VW*.155),r={l:s,r:VW-s,t:tall?112:30,b:tall?VH-215:VH-4};
+/* bigger orders and clock on a laptop screen */
+const hudK=()=>kb?Math.max(1,Math.min(1.7,VH/430,VW/760)):1;
+function fit3(){if(!R3||!W)return;const tall=VH>VW*.8,k=hudK(),s=tall?6:Math.min(112*k,VW*.155),r={l:s,r:VW-s,t:(tall?112:30)*k,b:VH-(kb?(VW<=900?92:54):tall?215:4)};
   cam.aspect=VW/VH;cam.clearViewOffset();const pts=[[0,.65,0],[12,.65,0],[0,.6,7],[12,.6,7],[0,0,7.05],[12,0,7.05]],v=new T3.Vector3(),e=1.02;let lo=8,hi=70,B;
   const ext=d=>{cam.position.set(6,.3+Math.sin(e)*d,3.5+Math.cos(e)*d);cam.lookAt(6,.3,3.5);cam.updateMatrixWorld();cam.updateProjectionMatrix();const b=[1e9,-1e9,1e9,-1e9];for(const p of pts){v.set(...p).project(cam);const x=(v.x+1)/2*VW,y=(1-v.y)/2*VH;b[0]=Math.min(b[0],x);b[1]=Math.max(b[1],x);b[2]=Math.min(b[2],y);b[3]=Math.max(b[3],y)}return b};
   for(let i=0;i<22;i++){const m=(lo+hi)/2;B=ext(m);if(B[1]-B[0]<=r.r-r.l&&B[3]-B[2]<=r.b-r.t)hi=m;else lo=m}B=ext(hi);base3=cam.position.clone();
@@ -876,6 +903,7 @@ function draw(t,dt,stale){
   if(slots.length>1)slots.forEach((s,i)=>{const o=i===me?P:R[i];if(s.off||!o)return;const[X,Y]=proj(o.x,1.75,o.y);lbl(s.n,X,Y,12,COL[i]+'dd')});
   for(const f of fx)if(f.t){const[X,Y]=proj(f.x,1+(1.4-f.a)*.9,f.y),z=u*(f.big||.55);c.globalAlpha=Math.min(1,f.a*2);c.font=`${z}px "Lilita One",sans-serif`;c.textAlign='center';c.lineWidth=6;c.lineJoin='round';c.strokeStyle='#142530';const Q=Math.max(70,Math.min(VW-70,X));c.strokeText(f.t,Q,Y);c.fillStyle=f.c;c.fillText(f.t,Q,Y);c.globalAlpha=1}
   /* orders left, clock and score right */
+  const hk=hudK(),w0=VW,h0=VH;c.save();c.scale(hk,hk);VW/=hk;VH/=hk;
   const tall=VH>VW*.8,sd=tall?6:Math.min(134,VW*.19),rx=tall?VW-56:VW-sd/2-1,T=Math.ceil(W.t),low=T<=30&&W.ph==='play'&&!W.tut;
   rr(rx-54,4,108,W.cb>1?100:80,12,'#142530b8');c.textAlign='center';c.textBaseline='middle';c.font=`${low?28+Math.sin(t*8)*2:26}px "Lilita One",Nunito,sans-serif`;c.fillStyle=low?'#ff8f9b':'#fff';c.fillText(W.tut?'Tutorial':(T/60|0)+':'+String(T%60).padStart(2,'0'),rx,22);
   c.font='18px "Lilita One",Nunito,sans-serif';c.fillStyle='#fff';c.fillText('Score '+W.sc,rx,46);
@@ -883,14 +911,15 @@ function draw(t,dt,stale){
   cbT=Math.max(0,cbT-dt);if(W.cb>1){c.fillStyle=cbT>0&&Math.sin(t*20)>0?'#fff':'#ffc928';c.font=`${18+cbT*5}px "Lilita One",Nunito,sans-serif`;c.fillText('Combo x'+W.cb,rx,91)}
   if(tall){const tw=(VW-124)/4;W.or.slice(0,4).forEach((o,i)=>ticket(o,8+i*tw,10,tw-8,64,!i))}
   else{const sw=sd-14,tw=(sw-8)/2,th=Math.max(44,Math.min(66,(VH-190)/2));W.or.slice(0,4).forEach((o,i)=>ticket(o,7+i%2*(tw+8),8+(i>>1)*(th+9),tw,th,!i))}
-  if(on&&W.ph==='play'){const at=Gd[1]>=0&&Gd[1]===tgt,tx=W.cd>0&&ROT.matches?'Turn your phone sideways':at&&!/blue|Wait/.test(Gd[0])?Gd[0]+' (red button)':Gd[0],bw=tall?VW-16:Math.min(VW-2*sd-10,440),hy=tall?84:3;let f=16;do c.font=`800 ${f}px Nunito,sans-serif`;while(c.measureText(tx).width>bw-20&&--f>11);rr(VW/2-bw/2,hy,bw,25,9,'#ffc928');c.fillStyle='#1d2b38';c.textAlign='center';c.fillText(tx,VW/2,hy+13.500)}
+  if(on&&W.ph==='play'){const at=Gd[1]>=0&&Gd[1]===tgt,tx=W.cd>0&&ROT.matches?'Turn your phone sideways':at&&!/blue|Wait/.test(Gd[0])?Gd[0]+(kb?' (Space)':' (red button)'):kb?Gd[0].replace('(blue)','(Space)'):Gd[0],bw=tall?VW-16:Math.min(VW-2*sd-10,440),hy=tall?84:3;let f=16;do c.font=`800 ${f}px Nunito,sans-serif`;while(c.measureText(tx).width>bw-20&&--f>11);rr(VW/2-bw/2,hy,bw,25,9,'#ffc928');c.fillStyle='#1d2b38';c.textAlign='center';c.fillText(tx,VW/2,hy+13.500)}
+  VW=w0;VH=h0;c.restore();
   /* big messages */
   if(stale||W.cd>0){c.fillStyle='#14253066';c.fillRect(0,0,VW,VH)}
   if(!stale&&W.cd>0){const n=W.cd>.5?String(Math.min(3,Math.ceil(W.cd-.5))):'Cook!',k=1+(W.cd%1)*.25;c.textAlign='center';c.lineJoin='round';c.strokeStyle='#142530';
     const T1=W.tut?'Tutorial':`Level ${W.lv+1}: ${LV[W.lv].n}`;let f=34;do c.font=`${f}px "Lilita One",sans-serif`;while(c.measureText(T1).width>VW-40&&--f>16);c.lineWidth=8;c.strokeText(T1,VW/2,VH*.24);c.fillStyle='#ffc928';c.fillText(T1,VW/2,VH*.24);
     if(!W.tut)lbl(LV[W.lv].tip,VW/2,VH*.24+36,Math.min(17,VW/30),'#142530cc','#fff',22);
     c.font=`${Math.min(110,VH*.3)*k}px "Lilita One",sans-serif`;c.lineWidth=14;c.strokeText(n,VW/2,VH*.62);c.fillStyle='#fff';c.fillText(n,VW/2,VH*.62)}
-  else{const m=stale?'Waiting for the host…':(tstT-=dt)>0?tst:'';if(m)lbl(m,VW/2,stale?VH*.3:(tall?122:on?43:18),stale?22:14,'#d7263d','#fff',20)}}
+  else{const m=stale?'Waiting for the host…':(tstT-=dt)>0?tst:'';if(m)lbl(m,VW/2,stale?VH*.3:(tall?122:on?43:18)*hk,stale?22:14*Math.min(1.3,hk),'#d7263d','#fff',20)}}
 const el=(x,y,a,b,f,r=0)=>{c.fillStyle=f;c.beginPath();c.ellipse(x,y,a,b,r,0,7);c.fill()};
 const rr=(x,y,w,h,r,f)=>{c.fillStyle=f;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()};
 const pa=(d,f,s,lw)=>{const p=new Path2D(d);if(f){c.fillStyle=f;c.fill(p)}if(s){c.strokeStyle=s;c.lineWidth=lw||2;c.lineCap=c.lineJoin='round';c.stroke(p)}};
@@ -928,7 +957,7 @@ function ticket(o,x,y,w,h,first){const v=o[2]/o[3],sh=v<.22?Math.sin(performance
   const H=h-10-ny,rows=L.length>2&&w<100?2:1,per=Math.ceil(L.length/rows),s=Math.min((w-4)/per,H/rows,36);
   L.forEach((g,k)=>{const q=Math.floor(k/per),n=Math.min(per,L.length-q*per);item(g*4+DONE[g],x+w/2+(k%per-(n-1)/2)*s,y+8+ny+H/2+(q-(rows-1)/2)*s,s*.95)})}
 /* ---------- menu art and recipe card ---------- */
-{const m=matchMedia('(orientation:landscape) and (max-height:560px)'),f=()=>document.querySelector('#menu .art').setAttribute('preserveAspectRatio','xMidYMax '+(m.matches?'meet':'slice'));f();m.addEventListener('change',f)}
+{const m=matchMedia('(orientation:landscape) and (min-width:600px)'),f=()=>document.querySelector('#menu .art').setAttribute('preserveAspectRatio','xMidYMax '+(m.matches?'meet':'slice'));f();m.addEventListener('change',f)}
 $('awn').innerHTML=Array.from({length:14},(_,i)=>`<path d="M${40+i*46} 30h46v34q-23 24-46 0z" fill="${i%2?'#fffdf6':'#d7263d'}"/>`).join('')+'<rect x="34" y="20" width="656" height="14" rx="6" fill="#92142a"/>';
 $('jars').innerHTML=[118,168,552,602].map((x,i)=>`<rect x="${x-18}" y="262" width="36" height="52" rx="7" fill="#e9f7f3"/><rect x="${x-14}" y="280" width="28" height="32" rx="4" fill="${['#e0202f','#f7a600','#d98324','#6cbf4b'][i]}"/><rect x="${x-20}" y="254" width="40" height="12" rx="4" fill="#ffc928"/>`).join('');
 $('cooks').innerHTML=[[280,'#d7263d'],[440,'#1f55b5']].map(([x,k])=>`<g transform="translate(${x} 262)"><path d="M-46 60q-4-46 46-46t46 46z" fill="${k}"/><path d="M-22 60V24h44v36z" fill="#fffdf6"/><circle r="33" fill="#c98658"/><circle cx="-2" cy="-1" r="31" fill="#f2bd90"/><ellipse cx="-11" cy="2" rx="4" ry="5.500" fill="#2b1c17"/><ellipse cx="11" cy="2" rx="4" ry="5.500" fill="#2b1c17"/><ellipse cx="-19" cy="12" rx="6" ry="4" fill="#ee9079"/><ellipse cx="19" cy="12" rx="6" ry="4" fill="#ee9079"/><path d="M-8 12q8 10 16 0z" fill="#8a4030"/><path d="M-34-6q0-31 34-31t34 31q-34-14-68 0z" fill="${k}"/><path d="M-34-6q34-14 68 0v6q-34-14-68 0z" fill="#fffdf6"/></g>`).join('');

@@ -1,6 +1,6 @@
 # Warung Kebut
 
-A 3D co-op cooking game for 1–4 players, each on their own phone. It runs in the browser, with no install and no account.
+A 3D co-op cooking game for 1–4 players, each on their own phone or laptop. It runs in the browser, with no install and no account.
 
 **Play:** https://romeoarp.github.io/Masak-masak/
 
@@ -11,6 +11,15 @@ A 3D co-op cooking game for 1–4 players, each on their own phone. It runs in t
 4. Player one picks a level and presses **Start cooking**, and must keep the page open while playing.
 
 There are ten levels, from easy to expert. One star unlocks the next one. Progress is saved on each phone.
+
+## Laptop controls
+- **W A S D** or arrow keys: move
+- **Space** or left click: grab, drop, chop, wash, spray
+- **E** or right click: throw an ingredient
+- **Q**: dash
+- **Enter**: start or next level, **H**: hints, **M**: sound, **Esc** twice: quit
+
+Phones and laptops can play together.
 
 ## GitHub Pages
 Settings → Pages → Source: **Deploy from a branch** → **main**, **/(root)** → Save.
