@@ -35,3 +35,6 @@ All three files must stay in the same folder.
 
 ## Connection
 Phones connect directly over WebRTC. If a network blocks that, the game falls back to public MQTT relays (EMQX, HiveMQ). Only nicknames and game state are sent, and the relays are not private, so do not use personal details as a name.
+
+## Also here
+[Letoy Land](https://romeoarp.github.io/Masak-masak/letoy-land/), a floppy co-op puzzle game, lives in `letoy-land/`.
