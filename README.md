@@ -38,3 +38,5 @@ Phones connect directly over WebRTC. If a network blocks that, the game falls ba
 
 ## Also here
 [Letoy Land](https://romeoarp.github.io/Masak-masak/letoy-land/), a floppy co-op puzzle game, lives in `letoy-land/`.
+
+[Bao Buddies](https://romeoarp.github.io/Masak-masak/bao-buddies/), a teamwork platformer for up to 8 players, lives in `bao-buddies/`.
