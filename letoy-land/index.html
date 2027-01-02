@@ -123,7 +123,7 @@ function createSim(R,level,n){
     w.createImpulseJoint(R.JointData.spherical(V(0,.16,0),V(0,-.26,0)),b[0],b[1],true);
     w.createImpulseJoint(R.JointData.spherical(V(0,.24,0),V(0,-.2,0)),b[1],b[2],true);
     for(const s of[-1,1])w.createImpulseJoint(R.JointData.rope(1,V(s*.24,.1,0),V(0,0,0)),b[1],b[s<0?3:4],true);
-    P.push({b,i,yaw:Math.PI*0,hold:[null,null],cool:[0,0],ground:false,jcool:0,jseq:0,stun:0,air:0,off:false,inside:false,vy:0})}
+    P.push({b,i,yaw:Math.PI*0,hold:[null,null],cool:[0,0],solid:[true,true],ground:false,jcool:0,jseq:0,stun:0,air:0,off:false,inside:false,vy:0})}
 
   const look=(yaw,pitch)=>[-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch)];
   const push=(b,x,y,z)=>b.applyImpulse(V(x*DT,y*DT,z*DT),true);
@@ -135,25 +135,32 @@ function createSim(R,level,n){
 
   function control(p,inp){const[hips,chest,head]=p.b,hp=hips.translation(),hv=hips.linvel(),cos=Math.cos(inp.yaw),sin=Math.sin(inp.yaw);
     let mx=clamp(inp.mx||0,-1,1),mf=clamp(inp.mf||0,-1,1);const ml=Math.hypot(mx,mf);if(ml>1){mx/=ml;mf/=ml}
-    const wx=mx*cos-mf*sin,wz=-mx*sin-mf*cos,flop=inp.flop||p.stun>0;p.stun-=DT;p.jcool-=DT;const self=grp(p.i);
+    const wx=mx*cos-mf*sin,wz=-mx*sin-mf*cos,limp=inp.flop&&(p.limp=(p.limp||0)+DT)<2.5,flop=limp||p.stun>0;if(!inp.flop)p.limp=0;p.stun-=DT;p.jcool-=DT;const self=grp(p.i);
     /* legs: a spring that keeps the hips above whatever is underneath, and pushes back on it */
     let best=null;for(const[dx,dz]of[[0,0],[.17,0],[-.17,0],[0,.17],[0,-.17]]){const r=new R.Ray(V(hp.x+dx,hp.y,hp.z+dz),V(0,-1,0)),h=w.castRay(r,RIDE+.3,true,undefined,self);if(h&&(!best||h.timeOfImpact<best.timeOfImpact))best=h}
     const near=best&&best.timeOfImpact<RIDE+.16;p.ground=!!near&&!flop;p.air=near?0:p.air+DT;let gv=V(0,0,0),gb=null;
     if(near){gb=best.collider.parent();if(gb&&!gb.isFixed())gv=gb.velocityAtPoint?gb.velocityAtPoint(hp):gb.linvel();
       if(gb?.isKinematic?.())gv=tag.get(best.collider.handle)?.vel?V(...tag.get(best.collider.handle).vel(hp)):gb.linvel()}
     if(near&&!flop&&p.jcool<=0){const f=clamp((RIDE-best.timeOfImpact)*2600-(hv.y-gv.y)*190+185,0,900);push(hips,0,f,0);if(gb&&gb.isDynamic())gb.applyImpulseAtPoint(V(0,-f*DT,0),V(hp.x,hp.y-best.timeOfImpact,hp.z),true)}
+    /* getting up: first push harder, then shake off every grip, and as a last resort stand up on the spot. Nobody stays on the floor */
+    const cu=qrot(chest.rotation(),0,1,0)[1],hy=head.translation().y-hp.y,dn=!flop&&(near?best.timeOfImpact<.42||cu<.4||hy<.45:cu<-.2&&p.air>.8);p.dn=dn?(p.dn||0)+DT:0;
+    if(p.dn>.5){for(const o of P)for(const h of[0,1])if(o===p?p.hold[h]:o.hold[h]?.pl===p)drop(o,h);p.cool=[.4,.4]}
+    if(p.dn>.9&&near){const y=hp.y-best.timeOfImpact+RIDE;p.b.forEach((b,k)=>{const c=Math.cos(p.yaw),s=Math.sin(p.yaw),[a,e,z]=REST[k];b.setTranslation(V(hp.x+a*c+z*s,y+e,hp.z-a*s+z*c),true);b.setLinvel(V(0,.5,0),true);b.setAngvel(V(0,0,0),true);if(k===1||k===2)b.setRotation({x:0,y:Math.sin(p.yaw/2),z:0,w:Math.cos(p.yaw/2)},true)});p.dn=0;return}
+    const up=p.dn>.12?2.6:1;
     /* walking */
     const hang=(p.hold[0]?.st||p.hold[1]?.st)&&!near,sp=3.7,tv=[gv.x+wx*sp,gv.z+wz*sp],lim=near?330:hang?95:75,gain=near?140:45;
     if(!flop&&(near||ml>.05)){let fx=(tv[0]-hv.x)*gain,fz=(tv[1]-hv.z)*gain;const l=Math.hypot(fx,fz);if(l>lim){fx*=lim/l;fz*=lim/l}push(hips,fx,0,fz);if(near&&gb&&gb.isDynamic())gb.applyImpulse(V(-fx*DT*.5,0,-fz*DT*.5),true)}
     /* facing */
     const arms=inp.l||inp.r;let want=p.yaw;if(arms)want=inp.yaw;else if(ml>.1)want=Math.atan2(-wx,-wz);let dy=want-p.yaw;dy-=Math.round(dy/6.283185)*6.283185;p.yaw+=dy*Math.min(1,DT*9);
     if(!flop){const t=time*9,s=near&&ml>.1?.22:0,lean=.26,ux=wx*ml*lean+Math.cos(p.yaw)*Math.sin(t)*s,uz=wz*ml*lean-Math.sin(p.yaw)*Math.sin(t)*s;
-      upright(chest,ux,1,uz,p.yaw,hang?15:p.hold[0]||p.hold[1]?58:38,hang?1.1:1.6,15);upright(head,ux*.4+Math.sin(time*2+p.i)*.05,1,uz*.4,p.yaw,5,.3,2.4)}
+      upright(chest,ux,1,uz,p.yaw,(hang?15:p.hold[0]||p.hold[1]?58:38)*up,(hang?1.1:1.6)*up,15);upright(head,ux*.4+Math.sin(time*2+p.i)*.05,1,uz*.4,p.yaw,5,.3,2.4)}
     /* jump */
     if(inp.j!==p.jseq){p.jseq=inp.j;if(!flop&&p.jcool<=0&&(p.air<.14||p.hold[0]?.cl||p.hold[1]?.cl)){const h=p.hold[0]?.cl||p.hold[1]?.cl,v=h&&!near?4.9:5.5;if(h&&!near){drop(p,0);drop(p,1);p.cool=[.35,.35]}p.jcool=.3;p.air=1;for(const b of p.b){const q=b.linvel();b.setLinvel(V(q.x,Math.max(q.y,0)*.2+v+Math.max(0,gv.y),q.z),true)}ev.push(['jump',p.i])}}
     /* arms: each hand reaches where the camera looks; a hand that holds something pulls instead */
     const pitch=clamp(inp.pitch,-1.35,1.35),cq=chest.rotation(),cp0=chest.translation(),cv=chest.linvel();
-    for(let h=0;h<2;h++){const on=h?inp.r:inp.l,hb=p.b[3+h],s=h?1:-1,sh=qrot(cq,s*.24,.1,0);p.cool[h]-=DT;
+    for(let h=0;h<2;h++){const on=h?inp.r:inp.l,hb=p.b[3+h],s=h?1:-1;p.cool[h]-=DT;
+      /* a relaxed hand touches nothing, so it can never snag on an edge or on a friend */
+      const solid=!!on&&p.stun<=0;if(p.solid[h]!==solid){p.solid[h]=solid;hb.collider(0).setCollisionGroups(solid?self:0)}
       if(!on||p.stun>0){drop(p,h);p.cool[h]=.15;
         /* idle arms hang and swing */
         if(!flop){const a=qrot(cq,s*.34,-.52,0),q=hb.translation(),v=hb.linvel();push(hb,(cp0.x+a[0]-q.x)*26-(v.x-cv.x)*1.1,(cp0.y+a[1]-q.y)*26-(v.y-cv.y)*1.1+5,(cp0.z+a[2]-q.z)*26-(v.z-cv.z)*1.1)}continue}
@@ -454,7 +461,7 @@ setTimeout(()=>physics().catch(()=>{}),900);
 
 /* ---------- snapshots: every moving body as 7 small integers ---------- */
 function capture(){const g=b=>{const p=b.translation(),q=b.rotation();return[p.x,p.y,p.z,q.x,q.y,q.z,q.w]};
-  return{P:sim.P.map(p=>p.b.map(g)),D:sim.bodies.map(o=>g(o.b)),f:sim.P.map(p=>(p.ground?1:0)|(p.hold[0]?2:0)|(p.hold[1]?4:0)|(p.stun>0||inputs[p.i]?.flop?8:0)|(p.hold[0]?.cl||p.hold[1]?.cl?16:0)),y:sim.P.map(p=>p.yaw),off:sim.P.map(p=>p.off),cp:sim.cp,b:Object.fromEntries(Object.entries(sim.btns).map(([k,v])=>[k,v.on])),t:sim.time}}
+  return{P:sim.P.map(p=>p.b.map(g)),D:sim.bodies.map(o=>g(o.b)),f:sim.P.map(p=>(p.ground?1:0)|(p.hold[0]?2:0)|(p.hold[1]?4:0)|(p.stun>0||inputs[p.i]?.flop&&p.limp<2.5?8:0)|(p.hold[0]?.cl||p.hold[1]?.cl?16:0)),y:sim.P.map(p=>p.yaw),off:sim.P.map(p=>p.off),cp:sim.cp,b:Object.fromEntries(Object.entries(sim.btns).map(([k,v])=>[k,v.on])),t:sim.time}}
 function encode(s){const L=[...s.P.flat(),...s.D],a=new Int16Array(L.length*7);L.forEach((b,i)=>{for(let k=0;k<7;k++)a[i*7+k]=Math.max(-32767,Math.min(32767,Math.round(b[k]*(k<3?250:32767))))});const u=new Uint8Array(a.buffer);let r='';for(let i=0;i<u.length;i++)r+=String.fromCharCode(u[i]);return btoa(r)}
 function decode(g,n,dn){const r=atob(g.s);if(r.length!==(n*PARTS+dn)*14)return null;const u=new Uint8Array(r.length);for(let i=0;i<r.length;i++)u[i]=r.charCodeAt(i);const a=new Int16Array(u.buffer),L=Array.from({length:a.length/7},(_,i)=>Array.from({length:7},(_,k)=>a[i*7+k]/(k<3?250:32767)));
   const arr=(v,d)=>Array.from({length:n},(_,i)=>num(Array.isArray(v)?v[i]:0,-1e4,1e4,d));
@@ -540,6 +547,7 @@ const press=(id,f)=>dragOn($(id),()=>{$(id).classList.add('on');f(1)},()=>{$(id)
 dragOn($('look'));press('bg',v=>touchG.b=v);press('bl',v=>touchG.l=v);press('br',v=>touchG.r=v);press('bj',v=>{if(v)my.j++});
 /* laptop: mouse looks, its two buttons are the two hands */
 let noLock=false;$('look').addEventListener('mousedown',e=>{if(!$('over').hidden)return;if(!kb)setKb(true);e.preventDefault();if(!document.pointerLockElement&&!noLock){try{const p=$('look').requestPointerLock();p?.catch?.(()=>noLock=true)}catch(_){noLock=true}}if(e.button===0)mouseG.l=1;if(e.button===2)mouseG.r=1});
+const calm=()=>{for(const k in key)key[k]=0;mouseG={l:0,r:0}};document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)calm()});document.addEventListener('visibilitychange',calm);
 document.addEventListener('pointerlockerror',()=>noLock=true);addEventListener('mouseup',e=>{if(e.button===0)mouseG.l=0;if(e.button===2)mouseG.r=0});
 addEventListener('mousemove',e=>{if($('play').hidden||!kb||!$('over').hidden)return;if(document.pointerLockElement||noLock||e.buttons)look(Math.max(-90,Math.min(90,e.movementX)),Math.max(-90,Math.min(90,e.movementY)))});
 const KM={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d',KeyQ:'ql',KeyE:'er',KeyF:'both',ShiftLeft:'both',KeyX:'flop'};
