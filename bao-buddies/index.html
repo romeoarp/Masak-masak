@@ -263,7 +263,7 @@ const view=(()=>{let c,cv,VW=0,VH=0,dpr=1,L=null,stat=null,z=24,N=1,sq=[],parts=
       if(L.rope)for(let i=0;i<S.P.length-1;i++){const a=S.P[i],b=S.P[i+1];if(a.in||b.in||a.rs||b.rs||a.off||b.off)continue;const A=pos[i],B=pos[i+1],x1=(A[0]+.4)*z,y1=(A[1]+.55)*z,x2=(B[0]+.4)*z,y2=(B[1]+.55)*z,dd=Math.hypot(x2-x1,y2-y1)/z,sg=Math.sqrt(Math.max(0,L.rope**2-dd**2))*.45*z;for(const[lw,cl]of[[.24,INK],[.14,dd>L.rope*.96?'#ff9a6b':'#ffe9a8']]){c.strokeStyle=cl;c.lineWidth=z*lw;c.lineCap='round';c.beginPath();c.moveTo(x1,y1);c.quadraticCurveTo((x1+x2)/2,(y1+y2)/2+sg,x2,y2);c.stroke()}}
       S.P.forEach((p,i)=>{const q=sq[i]||(sq[i]={s:0,v:0,b:2,ph:0});const tg=p.g?0:Math.max(-.1,Math.min(.16,Math.abs(p.vy)*.012));q.v+=((tg-q.s)*240-q.v*14)*dt;q.s+=q.v*dt*1;if(p.in||p.rs||p.off)return;bun(pos[i][0]*z,pos[i][1]*z,i,p,t,{big,two:big?N:0})});
       if(!big)S.P.forEach((p,i)=>{if(p.in||p.rs||p.off||N<2)return;const x=(pos[i][0]+.4)*z,y=(pos[i][1]-.32)*z;txt(names[i]||'',x,y,Math.max(11,z*.46),i===me?'#fff':'#fffdf2',INK);if(i===me){c.fillStyle='#fff';c.strokeStyle=INK;c.lineWidth=2;const b=Math.sin(t*6)*z*.06;c.beginPath();c.moveTo(x-z*.2,y-z*.72+b);c.lineTo(x+z*.2,y-z*.72+b);c.lineTo(x,y-z*.42+b);c.closePath();c.fill();c.stroke()}});
-      if(S.K&&!S.open){const x=S.K.x*z,y=S.K.y*z+Math.sin(t*4)*z*.08;c.save();c.translate(x,y);c.rotate(Math.sin(t*3)*.15);for(const[w,cl]of[[.34,INK],[.18,'#ffd84d']]){c.strokeStyle=cl;c.lineWidth=z*w;c.lineCap='round';c.beginPath();c.arc(-z*.2,0,z*.22,0,7);c.moveTo(z*.04,0);c.lineTo(z*.55,0);c.moveTo(z*.36,0);c.lineTo(z*.36,z*.2);c.moveTo(z*.55,0);c.lineTo(z*.55,z*.2);c.stroke()}c.restore()}
+      if(S.K&&!S.open){const x=(S.K.x+(S.kox||0))*z,y=(S.K.y+(S.koy||0))*z+Math.sin(t*4)*z*.08;c.save();c.translate(x,y);c.rotate(Math.sin(t*3)*.15);for(const[w,cl]of[[.34,INK],[.18,'#ffd84d']]){c.strokeStyle=cl;c.lineWidth=z*w;c.lineCap='round';c.beginPath();c.arc(-z*.2,0,z*.22,0,7);c.moveTo(z*.04,0);c.lineTo(z*.55,0);c.moveTo(z*.36,0);c.lineTo(z*.36,z*.2);c.moveTo(z*.55,0);c.lineTo(z*.55,z*.2);c.stroke()}c.restore()}
       parts=parts.filter(q=>(q.t+=dt)<q.l);for(const q of parts){q.vy+=q.g*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;c.globalAlpha=Math.min(1,(1-q.t/q.l)*2);c.fillStyle=q.c;c.beginPath();c.arc(q.x*z,q.y*z,q.s*z,0,7);c.fill()}c.globalAlpha=1;c.restore()},
     icon(el,i){const o=c,zz=z;c=el.getContext('2d');z=el.width*.85/.8;c.clearRect(0,0,el.width,el.height);const k=sq[i];sq[i]={s:0,v:0,b:9,ph:0};bun(el.width*.075,el.height*.12,i,{vx:0,vy:0,g:1,f:1},0);sq[i]=k;c=o;z=zz}}})();
 const t_=S=>S.t;
@@ -271,7 +271,7 @@ const t_=S=>S.t;
    Jalur 1: WebRTC langsung antar-HP (PeerJS). Jalur 2, cadangan otomatis: relai MQTT publik lewat WebSocket.
    Setiap pesan berisi keadaan utuh dan nomor urut, jadi pesan ganda, hilang, atau terlambat tidak merusak permainan. */
 const Net=(()=>{
-  const CFG=window.WK_NET||{},VER='bao-buddies-1-',BROKERS=CFG.brokers||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
+  const CFG=window.WK_NET||{},VER='bao-buddies-2-',BROKERS=CFG.brokers||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');
   /* klien MQTT 3.1.1 kecil, QoS 0 */
   function mqtt(url,sub,onMsg,onUp){
     let ws=null,up=false,dead=false,buf=new Uint8Array(0),wait=1500,ping=0,tm=0;
@@ -292,7 +292,7 @@ const Net=(()=>{
       close(){dead=true;up=false;clearInterval(ping);clearTimeout(tm);setTimeout(()=>{try{ws&&ws.close()}catch(e){}},300)}}}
 
   function join(code,isHost){return new Promise((res,rej)=>{
-    const id=rid(),hid=VER+code.toLowerCase(),T='baobuddies/1/'+code.toLowerCase(),now=()=>performance.now();
+    const id=rid(),hid=VER+code.toLowerCase(),T='baobuddies/2/'+code.toLowerCase(),now=()=>performance.now();
     let seq=1,mine={peer:id,presence:{},sameTab:true},others={},closed=false,ready=false,peer=null,conn=null,hostRx=0,rtcRx=0,via=-1,dirty=new Set([id]),tick=0,lastBeat=0,retry=0,t0=now();
     const links=new Map(); /* host: id tamu -> {conn,rtc,mq:[t,t]} */
     const ok=()=>{if(!ready){ready=true;clearTimeout(lim);res(room)}},fail=c=>{if(ready||closed)return;stop();rej(new Error(c))};
@@ -355,7 +355,7 @@ const Net=(()=>{
   })}
   return{join}})();
 
-const MAXP=8;let mode='',room=null,code='',names=[],hostId='',lvSel=0,slots=[],me=0,L=null,S=null,prev=null,acc=0,tick=0,snapN=0,lastK=-1,lastRx=0,lastSend=0,joinAt=0,gone=0,seen={},raf=0,last=0,joinTok=0,doneAt=0,playing=false,runN=0,runSeen=-1,evSeen=0,hist=new Map(),inputs=[],ack=[],rxT=[],off=[],now0=0,tipT=0,toastT=0;
+const MAXP=8;let mode='',room=null,code='',names=[],hostId='',lvSel=0,slots=[],me=0,L=null,S=null,prev=null,acc=0,tick=0,snapN=0,lastK=-1,lastRx=0,lastSend=0,joinAt=0,gone=0,seen={},raf=0,last=0,joinTok=0,doneAt=0,playing=false,runN=0,runSeen=-1,evSeen=0,hist=new Map(),inputs=[],buf=[],mar=[],off=[],auth=[],wt=[],rate=1,jumpAt=0,leadMax=8,leadS=14,lastIn=null,now0=0,dbg=null,tipT=0,toastT=0;
 const myName=()=>($('name').value.trim()||'Bao').slice(0,10);$('name').value=store('wk-name')||'';$('name').oninput=()=>store('wk-name',$('name').value);
 const show=s=>{for(const i of['menu','lobby','help','play'])$(i).hidden=i!==s;if(s!=='play')scrollTo(0,0)},say=t=>$('net').textContent=t,num=(v,a,b,d=0)=>typeof v==='number'&&isFinite(v)?Math.min(b,Math.max(a,v)):d,clean=(s,n=10)=>String(s??'').replace(/[\u0000-\u001f\u200b-\u202e]/g,'').slice(0,n)||'Bao';
 const sndTxt=()=>{const t=['Sound: on','Music: off','Sound: off'][snd];$('mm').textContent=$('mute').textContent=t};sndTxt();$('mm').onclick=$('mute').onclick=e=>{snd=(snd+1)%3;store('bb-snd',snd);sndTxt();e.currentTarget.blur()};
@@ -371,7 +371,7 @@ function unpack(q,n,l){const m=l.one?1:n,base=newState(l,n);if(!q||!arr(q.p,m)||
 /* ---------- online ---------- */
 const INC=!!window.claude?.use,idle='One player opens a room, friends join with the code or an invite link. Up to 8 players.';
 const newCode=()=>{const A='BCDFGHJKLMNPRSTVWXYZ';let c='';for(let i=0;i<4;i++)c+=A[Math.random()*20|0];return c};
-async function link(c,h){if(!INC)return Net.join(c,h);const l=await window.claude.use('room');if(!l)throw new Error('claude');return l.join('bao1-'+c.toLowerCase())}
+async function link(c,h){if(!INC)return Net.join(c,h);const l=await window.claude.use('room');if(!l)throw new Error('claude');return l.join('bao2-'+c.toLowerCase())}
 async function enter(c,isHost){const tok=++joinTok;say(isHost?'Opening your room…':'Looking for room '+c+'… this can take 20 seconds.');$('host').disabled=$('join').disabled=true;let r=null,why='';for(let i=0;i<3&&!r;i++){try{r=await link(c,isHost)}catch(e){why=e.message;if(why==='taken')c=newCode();else break}}
   $('host').disabled=$('join').disabled=false;if(tok!==joinTok){if(r)r.leave();return}
   if(!r)return say(why==='notfound'?'Room '+c+' was not found. Check the code, and make sure your friend still has it open.':why==='claude'?'Online play needs a signed-in Claude account here. Solo still works.':'Could not connect. Check your internet and try again.');
@@ -384,22 +384,30 @@ function sync(now){if(!room)return;const ps=room.peers(),mine=ps.find(p=>p.sameT
   if(mode==='host'){if(!mine)return;names[0]=[mine.peer,myName()];
     if(!playing){const g=ps.filter(p=>!p.sameTab&&p.presence.n&&!p.presence.h),o=names.slice(1).filter(x=>g.some(q=>q.peer===x[0]));for(const q of g)if(o.length<MAXP-1&&!o.some(x=>x[0]===q.peer))o.push([q.peer,clean(q.presence.n)]);if(JSON.stringify(o)!==JSON.stringify(names.slice(1))){names=[names[0],...o];drawLobby()}}
     else slots.forEach((s,i)=>{if(!i)return;const p=ps.find(p=>p.peer===s.id);if(!p){s.miss=s.miss||now;if(now-s.miss>5000&&!s.off){s.off=true;gonePlayer(i,1);toast(s.n+' left')}return}s.miss=0;if(s.off){s.off=false;gonePlayer(i,0);toast(s.n+' is back')}
-      if(seen[i]===p)return;seen[i]=p;const a=p.presence.i;if(Array.isArray(a)&&a[3]===runN&&num(a[0],0,1e9,-1)>(ack[i]??-1)){ack[i]=a[0]|0;rxT[i]=tick;inputs[i]=unbits(num(a[1],0,15)|0,num(a[2],0,1e9)|0)}});
-    if(now-lastSend>46){lastSend=now;const o={n:myName(),pl:names,lv:lvSel};if(playing&&S){snapN++;o.g={k:snapN,r:runN,lv:L.i,s:pack(S),a:slots.map((_,i)=>ack[i]??-1),ag:slots.map((_,i)=>tick-(rxT[i]??tick)),i:slots.map((_,i)=>bits(inputs[i]||unbits(0,0))),of:slots.map(s=>s.off?1:0)};o.sl=slots.map(s=>[s.id,s.n])}else{o.g=null;o.sl=null}send(o)}
+      if(seen[i]===p)return;seen[i]=p;const a=p.presence.i;if(Array.isArray(a)&&a[1]===runN&&Array.isArray(a[2])){const q=buf[i]||(buf[i]=[]),m=mar[i]||(mar[i]=[]);m.push(num(a[0],0,1e9)-tick);if(m.length>24)m.shift();
+        for(const x of a[2].slice(-12))if(Array.isArray(x)&&x.every(Number.isFinite)&&!q.some(y=>y[0]===x[0]))q.push([x[0],x[1]&15,x[2]]);q.sort((x,y)=>x[0]-y[0])}});
+    if(now-lastSend>46){lastSend=now;const o={n:myName(),pl:names,lv:lvSel};if(playing&&S){snapN++;o.g={k:snapN,r:runN,lv:L.i,s:pack(S),h:tick,m:slots.map((_,i)=>mar[i]?.length?Math.min(...mar[i]):null),i:slots.map((_,i)=>bits(inputs[i]||unbits(0,0))),j:slots.map((_,i)=>inputs[i]?.j||0),of:slots.map(s=>s.off?1:0)};o.sl=slots.map(s=>[s.id,s.n])}else{o.g=null;o.sl=null}send(o)}
   }else{const hs=ps.filter(p=>p.presence.h&&!p.sameTab).sort((a,b)=>a.presence.h-b.presence.h),h=hostId?hs.find(p=>p.peer===hostId):hs[0];
     if(!h){if(!hostId&&now-joinAt>9000)leave('Room '+code+' was not found. Check the code.');else if(hostId){gone=gone||now;if(now-gone>6000)leave('The host left, so the game ended.')}return}
     gone=0;hostId=h.peer;const d=h.presence;
     if(seen.h!==h){seen.h=h;if(Array.isArray(d.pl)){const s=JSON.stringify(d.pl)+d.lv;if(s!==seen.pl){seen.pl=s;names=d.pl.slice(0,MAXP).map(x=>[String(x[0]),clean(x[1])]);lvSel=num(d.lv,0,LEVELS.length-1)|0;drawLobby()}}
       const g=d.g,sl=d.sl;if(!g||!Array.isArray(sl)){if(playing){stopPlay();openLobby()}}
       else if(g.k!==lastK&&LEVELS[g.lv]&&sl.length<=MAXP){const i=mine?sl.findIndex(x=>x[0]===mine.peer):-1;if(i>=0){lastK=g.k;lastRx=now;if(g.r!==runSeen){runSeen=g.r;me=i;slots=sl.map(x=>({id:String(x[0]),n:clean(x[1])}));begin(g.lv)}reconcile(g)}}}
-    if(playing&&now-lastSend>30){lastSend=now;const q=hist.get(tick);if(q){const a=[tick,bits(q),q.j,runSeen],k=a.slice(1).join();if(k!==seen.tx||now-(seen.at||0)>120){seen.tx=k;seen.at=now;send({n:myName(),i:a})}}}}}
-function gonePlayer(i,off){if(!S||L.one)return;const p=S.P[i];p.off=off;if(off){if(S.K&&S.K.by===i){S.K.by=-1;S.K.x=L.key[0];S.K.y=L.key[1]}}else{p.rs=.05}inputs[i]=unbits(0,p.j)}
-/* guest: take the host's state, then replay my own key presses that the host had not seen yet */
-function reconcile(g){const s=unpack(g.s,slots.length,L);if(!s)return;const a=num(g.a?.[me],-1,1e9,-1),ag=num(g.ag?.[me],0,1e6);inputs=slots.map((_,i)=>unbits(num(g.i?.[i],0,15)|0,undefined));
-  if(L.one)seen.jb=s.P[0].j-(hist.get(a)?.j||0);
-  let n=a<0?0:Math.max(0,Math.min(45,tick-a-ag));if(a<0){const r=tick;n=Math.min(6,r)}for(let t=tick-n+1;t<=tick;t++)step(s,frameInputs(hist.get(t)),L);
+    if(playing&&now-lastSend>30){lastSend=now;if(chg.length)send({n:myName(),i:[tick,runSeen,chg.slice(-10)]})}}}
+function gonePlayer(i,off){if(!S||L.one)return;const p=S.P[i];p.off=off;if(off){if(S.K&&S.K.by===i){S.K.by=-1;S.K.x=L.key[0];S.K.y=L.key[1]}}else{p.rs=.05}inputs[i]=unbits(0,p.j);buf[i]=[]}
+/* Both sides count the same ticks. The guest runs a little ahead of the host, so that its key presses arrive just in time
+   and are used at exactly the tick they were made for; replaying them on the host's state then gives the same result */
+let chg=[];
+function takeInput(i){const q=buf[i];if(!q||!q.length)return inputs[i]||unbits(0,0);let k=-1;while(k+1<q.length&&q[k+1][0]<=tick)k++;if(k<0)return inputs[i]||unbits(0,0);const v=q[k];if(k>0)q.splice(0,k);return unbits(v[1],v[2])}
+function reconcile(g){const s=unpack(g.s,slots.length,L);if(!s)return;const h=num(g.h,0,1e9),now=performance.now();inputs=slots.map((_,i)=>unbits(num(g.i?.[i],0,15)|0,undefined));
+  if(tick===0){tick=h+8;jumpAt=now}
+  const m=g.m?.[me];if(typeof m==='number'&&now-jumpAt>900){const err=2-m;if(Math.abs(err)>8&&now-jumpAt>1300){const d=Math.round(err);if(d>0)for(let t=1;t<=d;t++)hist.set(tick+t,lastIn||unbits(0,jn));tick=Math.max(h+1,tick+d);jumpAt=now}else rate=1+Math.max(-.05,Math.min(.06,err*.012))}
+  if(tick<=h){for(let t=tick+1;t<=h+4;t++)hist.set(t,lastIn||unbits(0,jn));tick=h+4;jumpAt=now}
+  leadMax=Math.max(leadMax*.996,tick-h);auth.push({h,p:s.P.map(p=>[p.x,p.y,p.in||p.rs||p.off?1:0])});if(auth.length>40)auth.shift();
+  if(L.one)seen.jb=s.P[0].j-num(g.j?.[me],0,1e9);
+  const n=Math.min(70,tick-h);let pv=null;for(let t=tick-n+1;t<=tick;t++){if(t===tick)pv=s.P.map(p=>[p.x,p.y]);step(s,frameInputs(hist.get(t)||lastIn),L)}
   if(Array.isArray(g.s.e))for(const e of g.s.e)if(Array.isArray(e)&&e[0]>evSeen){evSeen=e[0];if(!(e[1]==='jump'&&(e[2]===me||L.one)))react(e)}
-  if(S)s.P.forEach((p,i)=>{const o=S.P[i],q=off[i]||(off[i]=[0,0]);const dx=o.x+q[0]-p.x,dy=o.y+q[1]-p.y;off[i]=Math.hypot(dx,dy)>2.5||o.rs||p.rs?[0,0]:[dx,dy]});S=s;prev=s.P.map(p=>[p.x,p.y]);if(S.done&&!doneAt)doneAt=performance.now()}
+  if(S)s.P.forEach((p,i)=>{const o=S.P[i],q=off[i]||(off[i]=[0,0]);const dx=o.x+q[0]-p.x,dy=o.y+q[1]-p.y;off[i]=Math.hypot(dx,dy)>7||o.rs||p.rs||o.in!==p.in?[0,0]:[dx,dy]});S=s;prev=pv||s.P.map(p=>[p.x,p.y]);if(S.done&&!doneAt)doneAt=performance.now()}
 /* other players keep doing what they last did; their jumps come from the host */
 function frameInputs(mine){const a=slots.map((_,i)=>{if(i===me)return mine||unbits(0,0);const q=inputs[i]||unbits(0,0);return L.one?{...q,j:q.j??(S?0:0)}:{...q,j:q.j??undefined}});return L.one?mergeOne(a):a}
 /* one shared body: jump presses of all players add up, so a guest adds its own new ones to the host's total */
@@ -416,7 +424,7 @@ $('solo').onclick=()=>{mode='solo';lvSel=Math.min(prog(),LEVELS.length-1);names=
 $('jf').onsubmit=e=>{e.preventDefault();const c=$('code').value.trim().toUpperCase();if(/^[A-Z]{4}$/.test(c))enter(c,false);else say('A room code has 4 letters.')};$('lx').onclick=()=>leave();$('how').onclick=()=>show('help');$('hx').onclick=()=>show('menu');
 function start(){if(mode==='guest'||!mode)return;slots=playing?slots.filter(s=>!s.off):names.map(x=>({id:x[0],n:x[1]}));slots.forEach(s=>s.miss=0);me=0;runN++;begin(lvSel);S=newState(L,slots.length);prev=S.P.map(p=>[p.x,p.y])}
 $('start').onclick=start;
-function begin(i){const n=slots.length;L=makeLevel(i,n);lvSel=i;S=prev=null;acc=tick=0;hist=new Map();inputs=[];ack=[];rxT=[];off=[];evSeen=0;doneAt=0;playing=true;jn=0;tipT=7;for(const k in seen)if(k!=='h'&&k!=='pl')delete seen[k];$('over').hidden=true;$('ln').textContent=`${i+1}. ${L.name}`;$('tip').textContent=L.tip;
+function begin(i){const n=slots.length;L=makeLevel(i,n);lvSel=i;S=prev=null;acc=tick=0;hist=new Map();inputs=[];buf=[];mar=[];chg=[];auth=[];wt=[];rate=1;jumpAt=0;leadMax=8;lastIn=null;off=[];evSeen=0;doneAt=0;playing=true;jn=0;tipT=7;for(const k in seen)if(k!=='h'&&k!=='pl')delete seen[k];$('over').hidden=true;$('ln').textContent=`${i+1}. ${L.name}`;$('tip').textContent=L.tip;
   const R=L.one?shareRoles(n)[me]:null;$('role').hidden=!R;if(R)$('role').textContent='You control: '+[R.l&&'left',R.r&&'right',R.j&&'jump'].filter(Boolean).join(', ');$('bl').classList.toggle('dim',!!R&&!R.l);$('br').classList.toggle('dim',!!R&&!R.r);$('bj').classList.toggle('dim',!!R&&!R.j);
   show('play');view.init($('cv'));view.level(L,n);resize();loop()}
 function resize(){if(!$('play').hidden)view.size($('play').clientWidth,$('play').clientHeight,!kb)}const ro=new ResizeObserver(resize);ro.observe($('play'));
@@ -442,11 +450,17 @@ const held=q=>Object.keys(KM).some(k=>KM[k]===q&&key[k]);function mineNow(){cons
 $('play').addEventListener('contextmenu',e=>e.preventDefault());$('play').addEventListener('touchmove',e=>{if($('over').hidden)e.preventDefault()},{passive:false});
 
 /* ---------- main loop ---------- */
+/* friends far away are drawn from the host's own positions, slightly late but perfectly smooth; friends I can touch are drawn where the game has them */
+function smoothFriends(pos,dt,k){leadS+=Math.max(-dt*4,Math.min(dt*9,leadMax+6-leadS));const t=tick+k-leadS;let i=auth.length-1;while(i>0&&auth[i].h>t)i--;const a=auth[i],b=auth[i+1]||a;if(!a)return;const u=b===a?0:Math.max(0,Math.min(1,(t-a.h)/(b.h-a.h)));
+  S.kox=S.koy=0;S.P.forEach((p,i)=>{if(i===me||p.in||p.rs||p.off||!a.p[i]||!b.p[i])return;const q=pos[i],o=pos[me],lift=S.F.some((_,n)=>{const r=liftAt(L,S,n);return q[0]+.8>r[0]-.3&&q[0]<r[0]+r[2]+.3&&Math.abs(q[1]+.8-r[1])<1.9}),block=S.B.some((b,n)=>q[0]+.8>b.x-.2&&q[0]<b.x+L.blocks[n].w+.2&&Math.abs(q[1]-b.y)<3),near=L.rope||lift||block||Math.abs(q[0]-o[0])<1.5&&Math.abs(q[1]-o[1])<2;
+    const w0=wt[i]??1,w=wt[i]=near?Math.min(1,w0+dt*5):Math.max(0,w0-dt*3),far=Math.hypot(b.p[i][0]-a.p[i][0],b.p[i][1]-a.p[i][1])>2||a.p[i][2]||b.p[i][2],x=far?b.p[i][0]:a.p[i][0]+(b.p[i][0]-a.p[i][0])*u,y=far?b.p[i][1]:a.p[i][1]+(b.p[i][1]-a.p[i][1])*u,e=w*w*(3-2*w),nx=x+(q[0]-x)*e,ny=y+(q[1]-y)*e;if(S.K&&S.K.by===i){S.kox=nx-q[0];S.koy=ny-q[1]}q[0]=nx;q[1]=ny})}
 function loop(){if(!raf){last=performance.now();raf=requestAnimationFrame(frame)}}
 function frame(now){raf=requestAnimationFrame(frame);const dt=Math.min(.1,(now-last)/1000);last=now;try{sync(now)}catch(e){console.error(e)}
   if(!playing){if(!room){cancelAnimationFrame(raf);raf=0}return}if(!S)return;
-  const stale=mode==='guest'&&now-lastRx>900;if(!stale){acc+=dt;while(acc>=DT){acc-=DT;tick++;const m=mineNow();hist.set(tick,m);hist.delete(tick-120);prev=S.P.map(p=>[p.x,p.y]);if(mode!=='guest'){inputs[me]=m;const e0=S.eid;step(S,L.one?merge(slots.map((_,i)=>inputs[i]||unbits(0,0)),slots.length):slots.map((_,i)=>inputs[i]),L);for(const e of S.ev)if(e[0]>e0&&!(e[1]==='jump'&&(e[2]===me||L.one)))react(e);if(S.done&&!doneAt)doneAt=now}else step(S,frameInputs(m),L)}}
+  const stale=mode==='guest'&&now-lastRx>900;if(!stale){acc+=dt*(mode==='guest'?rate:1);while(acc>=DT){acc-=DT;tick++;const m=mineNow();hist.set(tick,m);hist.delete(tick-150);if(mode==='guest'){const k=[tick,bits(m),m.j],l=chg[chg.length-1];if(!l||l[1]!==k[1]||l[2]!==k[2])chg.push(k);while(chg.length>1&&chg[1][0]<tick-50)chg.shift()}lastIn=m;prev=S.P.map(p=>[p.x,p.y]);if(mode!=='guest'){slots.forEach((_,i)=>{inputs[i]=i===me?m:takeInput(i)});const e0=S.eid;step(S,L.one?merge(slots.map((_,i)=>inputs[i]||unbits(0,0)),slots.length):slots.map((_,i)=>inputs[i]),L);for(const e of S.ev)if(e[0]>e0&&!(e[1]==='jump'&&(e[2]===me||L.one)))react(e);if(S.done&&!doneAt)doneAt=now}else step(S,frameInputs(m),L)}}
   const k=acc/DT,pos=S.P.map((p,i)=>{const a=prev?.[i]||[p.x,p.y],o=off[i]||[0,0],e=Math.exp(-dt*13);o[0]*=e;o[1]*=e;const far=Math.hypot(p.x-a[0],p.y-a[1])>1.5;return[(far?p.x:a[0]+(p.x-a[0])*k)+o[0],(far?p.y:a[1]+(p.y-a[1])*k)+o[1]]});
+  if(mode==='guest'&&!L.one)smoothFriends(pos,dt,k);
+  dbg=pos;
   view.draw(S,pos,me,slots.map(s=>s.n),now/1000,dt);if((tipT-=dt)<0)$('tip').classList.add('hide');else $('tip').classList.remove('hide');if((toastT-=dt)<0)$('toast').hidden=true;if(stale)toast('Waiting for the host…');
   const p=S.P[L.one?0:me],at=p&&S.open&&!p.in&&p.x+.8>L.door[0]&&p.x<L.door[0]+1.3&&p.y+1.7>L.door[1]&&p.y<L.door[1]+2,tx=at?'Enter':'Jump';if($('bj').textContent!==tx)$('bj').textContent=tx;$('kj').textContent=at?'Enter the door':'Jump';
   if(doneAt&&$('over').hidden&&now-doneAt>1100){doneAt=now;finish()}}
@@ -457,7 +471,7 @@ $('inv').onclick=async()=>{const u=base()+'?k='+code;if(navigator.share&&matchMe
 let wl=null;async function awake(){try{if(mode&&document.visibilityState==='visible'&&!wl){wl=await navigator.wakeLock.request('screen');wl.onrelease=()=>wl=null}}catch(e){}}addEventListener('pointerup',awake);document.addEventListener('visibilitychange',()=>{awake();if(document.visibilityState==='visible')update()});
 let tagV=null;async function update(){try{if(INC||!/^https?:/.test(location.protocol))return;const x=await fetch(base()+'?c='+Date.now(),{method:'HEAD',cache:'no-store'});if(!x.ok)return;const t=(x.headers.get('etag')||x.headers.get('last-modified')||'').replace(/^W\//,'');if(!t)return;if(tagV===null)tagV=t;else if(t!==tagV&&!mode&&!$('menu').hidden&&!$('host').disabled&&!/INPUT/.test(document.activeElement?.tagName||'')){const p=new URLSearchParams(location.search);p.set('v',Date.now().toString(36));location.replace(base()+'?'+p)}}catch(e){}}update();setInterval(update,60000);
 document.querySelectorAll('.bun').forEach(e=>view.icon(e,+e.dataset.i));
-window.__bb={get S(){return S},get L(){return L},get tick(){return tick},get room(){return room},get me(){return me},get off(){return off},inputs:()=>inputs,view};
+window.__bb={get pos(){return dbg},get lead(){return[tick-(auth[auth.length-1]?.h||0),+rate.toFixed(3)]},get S(){return S},get L(){return L},get tick(){return tick},get room(){return room},get me(){return me},get off(){return off},inputs:()=>inputs,view};
 
 </script>
 </body>

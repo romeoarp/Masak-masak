@@ -450,7 +450,7 @@ const Net=(()=>{
   return{join}})();
 
 /* ---------- state ---------- */
-let RA=null,raLoad=null,sim=null,lvl=null,mode='',room=null,code='',names=[],hostId='',lvSel=0,slots=[],me=0,S0=null,S1=null,acc=0,snapN=0,evN=0,evBuf=[],evSeen=0,buf=[],off=null,jit=.05,lastK=-1,lastRx=0,lastSend=0,joinAt=0,gone=0,seen={},raf=0,last=0,joinTok=0,doneAt=0,startT=0,playing=false,holdT=0,tipT=0,runN=0,runSeen=-1;
+let RA=null,raLoad=null,sim=null,lvl=null,mode='',room=null,code='',names=[],hostId='',lvSel=0,slots=[],me=0,S0=null,S1=null,acc=0,snapN=0,evN=0,evBuf=[],evSeen=0,buf=[],off=null,jit=.05,dly=.12,lastK=-1,lastRx=0,lastSend=0,joinAt=0,gone=0,seen={},raf=0,last=0,joinTok=0,doneAt=0,startT=0,playing=false,holdT=0,tipT=0,runN=0,runSeen=-1;
 const myName=()=>($('name').value.trim()||'Buddy').slice(0,12);$('name').value=store('wk-name')||'';$('name').oninput=()=>store('wk-name',$('name').value);
 const show=s=>{for(const i of['menu','lobby','help','play'])$(i).hidden=i!==s;if(s!=='play'){scrollTo(0,0);if(document.pointerLockElement)document.exitPointerLock()}};
 const say=t=>$('net').textContent=t,num=(v,a,b,d=0)=>typeof v==='number'&&isFinite(v)?Math.min(b,Math.max(a,v)):d;
@@ -506,7 +506,7 @@ function sync(now){if(!room)return;const ps=room.peers(),mine=ps.find(p=>p.sameT
     if(seen.h!==h){seen.h=h;if(Array.isArray(d.pl)){const s=JSON.stringify(d.pl)+d.lv;if(s!==seen.pl){seen.pl=s;names=d.pl.slice(0,4).map(x=>[String(x[0]),clean(x[1])]);lvSel=num(d.lv,0,LEVELS.length-1)|0;drawLobby()}}
       const g=d.g,sl=d.sl;if(!g||!Array.isArray(sl)){if(playing){stopPlay();openLobby()}}
       else if(g.k!==lastK&&LEVELS[g.lv]&&sl.length<5){const i=mine?sl.findIndex(x=>x[0]===mine.peer):-1;if(i>=0){lastK=g.k;lastRx=now;if(g.r!==runSeen){runSeen=g.r;me=i;slots=sl.map(x=>({id:String(x[0]),n:clean(x[1])}));begin(g.lv)}
-          const s=decode(g,slots.length,lvl.dn);if(s){const r=now/1000-s.t;if(off===null)off=r;if(r<off)off=r;else off+=(r-off)*.02;jit=Math.max(jit*.985,r-off);buf.push(s);if(buf.length>40)buf.shift();if(Array.isArray(g.e))for(const e of g.e)if(Array.isArray(e)&&e[0]>evSeen){evSeen=e[0];react(e)}if(g.d&&!doneAt)doneAt=now}}}}
+          const s=decode(g,slots.length,lvl.dn);if(s){const r=now/1000-s.t;if(off===null)off=r;if(r<off)off=r;else off+=(r-off)*.004;jit=Math.max(jit*.997,r-off);buf.push(s);if(buf.length>40)buf.shift();if(Array.isArray(g.e))for(const e of g.e)if(Array.isArray(e)&&e[0]>evSeen){evSeen=e[0];react(e)}if(g.d&&!doneAt)doneAt=now}}}}
     if(now-lastSend>48){lastSend=now;const a=JSON.stringify(packIn(inputs[me]||gather(0,0)));if(a!==seen.tx||now-(seen.at||0)>400){seen.tx=a;seen.at=now;send({n:myName(),i:JSON.parse(a)})}}}}
 
 /* ---------- screens ---------- */
@@ -562,7 +562,7 @@ function frame(now){raf=requestAnimationFrame(frame);const dt=Math.min(.1,(now-l
   try{sync(now)}catch(e){console.error(e)}
   if(!playing){if(!room){cancelAnimationFrame(raf);raf=0}return}
   let s=null,stale=false;
-  if(mode==='guest'){if(buf.length){const tm=now/1000-off-Math.max(.06,Math.min(.3,jit+.055));while(buf.length>2&&buf[1].t<=tm)buf.shift();const a=buf[0],b=buf[1]||a;s=b===a?a:mix(a,b,Math.max(0,Math.min(1,(tm-a.t)/Math.max(.001,b.t-a.t))))}stale=now-lastRx>2000;inputs[me]=gather(dt,s?s.f[me]:0)}
+  if(mode==='guest'){if(buf.length){const dw=Math.max(.06,Math.min(.45,jit+.06));dly+=Math.max(-dt*.05,Math.min(dt*.12,dw-dly));const tm=now/1000-off-dly;while(buf.length>2&&buf[1].t<=tm)buf.shift();const a=buf[0],b=buf[1]||a;s=b===a?a:mix(a,b,Math.max(0,Math.min(1,(tm-a.t)/Math.max(.001,b.t-a.t))))}stale=now-lastRx>2000;inputs[me]=gather(dt,s?s.f[me]:0)}
   else if(sim){inputs[me]=gather(dt,S1.f[me]);acc=Math.min(acc+dt,.1);while(acc>=DT){S0=S1;sim.step(inputs);acc-=DT;S1=capture();for(const e of sim.ev.splice(0)){const q=[++evN,...e];evBuf.push(q);if(evBuf.length>16)evBuf.shift();react(q)}}s=mix(S0,S1,acc/DT);if(sim.done&&!doneAt)doneAt=now}
   if(!s)return;view.draw(s,me,cam.yaw,cam.pitch,dt,now/1000);
   s.P.forEach((p,i)=>{const t=$('tags').children[i];if(!t)return;const[x,y,v]=view.at(p[2][0],p[2][1]+.75,p[2][2]);t.style.display=slots.length>1&&i!==me&&v&&!s.off[i]?'':'none';t.style.transform=`translate(${x}px,${y}px) translate(-50%,-100%)`});
